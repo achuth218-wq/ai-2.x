@@ -4,8 +4,8 @@ deployment_enabled: false
 region: us
 ai_runtime_minor: '2.3'
 ai_gateway_id: 12bdc542-8640-467f-bcd5-5d36d002209c
-ai_gateway_name: onboarding-sandbox-ai
-namespace: my-test
+ai_gateway_name: my-test
+namespace: onboarding-sandbox-ai
 ai_proxy_url: https://ai.sandbox.invalid
 # Existing platform resources: this pipeline does not create identities or credentials.
 auth_strategy_name: onboarding-sandbox-oidc

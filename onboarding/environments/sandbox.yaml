@@ -1,11 +1,11 @@
 # Replace all .invalid hosts and sample UUIDs before enabling this environment.
 name: sandbox
-deployment_enabled: true
+deployment_enabled: false
 region: us
 ai_runtime_minor: '2.3'
 ai_gateway_id: 12bdc542-8640-467f-bcd5-5d36d002209c
 ai_gateway_name: my-test
-namespace: onboarding-sandbox
+namespace: onboarding_sandbox
 ai_proxy_url: https://ai.sandbox.com
 # Existing platform resources: this pipeline does not create identities or credentials.
 auth_strategy_name: onboarding-sandbox-oidc

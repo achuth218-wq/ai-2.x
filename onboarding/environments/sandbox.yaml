@@ -6,21 +6,21 @@ ai_runtime_minor: "2.3"
 ai_gateway_id: "12bdc542-8640-467f-bcd5-5d36d002209c"
 ai_gateway_name: my-test
 namespace: onboarding-sandbox
-ai_proxy_url: https://ai.sandbox.invalid
+ai_proxy_url: https://ai.sandbox
 
 auth_strategy_name: onboarding-sandbox-oidc
 model_provider_name: onboarding-sandbox-openai
 model_name: mock-chat
 
-llm_upstream_url: https://llm.sandbox.invalid/v1/chat/completions
-mcp_upstream_url: https://tools.sandbox.invalid/mcp
-a2a_upstream_url: https://agent.sandbox.invalid
+llm_upstream_url: https://llm.sandbox/v1/chat/completions
+mcp_upstream_url: https://tools.sandbox/mcp
+a2a_upstream_url: https://agent.sandbox
 
 allowed_upstream_hosts:
-  - llm.sandbox.invalid
-  - tools.sandbox.invalid
-  - agent.sandbox.invalid
+  - llm.sandbox
+  - tools.sandbox
+  - agent.sandbox
 
 sandbox:
   mocks_only: false
-  upstream_dns_suffix: sandbox.invalid
+  upstream_dns_suffix: sandbox

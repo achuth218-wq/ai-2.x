@@ -76,8 +76,13 @@ def validate_environments(environments):
         version = re.fullmatch(r"(\d+)\.(\d+)", str(env["ai_runtime_minor"]))
         require(version is not None and tuple(map(int, version.groups())) >= (2, 3),
                 "AI Gateway runtime must be 2.3 or later, expressed as major.minor")
-        gateway_id = env["ai_gateway_id"]
-        require(str(UUID(gateway_id)) == gateway_id, "ai_gateway_id must be a canonical UUID")
+        gateway_id = env.get("ai_gateway_id")
+        try:
+            valid_id = isinstance(gateway_id, str) and str(UUID(gateway_id)) == gateway_id
+        except ValueError:
+            valid_id = False
+        require(valid_id, f"onboarding/environments/{name}.yaml: ai_gateway_id must be a lowercase "
+                "gateway UUID with hyphens (8-4-4-4-12 hexadecimal characters)")
         require(gateway_id not in all_ids, "Each environment's AI Gateway must be isolated")
         all_ids.add(gateway_id)
         require(env["ai_gateway_name"] not in all_names, "AI Gateway names must be distinct")

@@ -1,0 +1,20 @@
+# Replace all .invalid hosts and sample UUIDs before enabling this environment.
+name: prod
+deployment_enabled: false
+region: us
+ai_runtime_minor: '2.3'
+ai_gateway_id: 00000000-0000-4000-8000-000000000205
+ai_gateway_name: onboarding-prod-ai
+namespace: onboarding-prod
+ai_proxy_url: https://ai.prod.invalid
+# Existing platform resources: this pipeline does not create identities or credentials.
+auth_strategy_name: onboarding-prod-oidc
+model_provider_name: onboarding-prod-openai
+model_name: gpt-4o-mini
+llm_upstream_url: https://llm.prod.invalid/v1/chat/completions
+mcp_upstream_url: https://tools.prod.invalid/mcp
+a2a_upstream_url: https://agent.prod.invalid
+allowed_upstream_hosts:
+  - llm.prod.invalid
+  - tools.prod.invalid
+  - agent.prod.invalid

@@ -1,0 +1,189 @@
+name: AI onboarding - reusable environment pipeline
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      predecessor:
+        type: string
+        default: ""
+      release_run_id:
+        type: string
+        required: true
+      predecessor_run_id:
+        type: string
+        default: ""
+      operation:
+        type: string
+        default: plan
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: kong-ai-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    outputs:
+      approval_hash: ${{ steps.prepare.outputs.approval_hash }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Configure protection rules and environment-scoped credentials in GitHub.
+    environment: ${{ format('{0}-plan', inputs.environment) }}
+    env:
+      TARGET_ENVIRONMENT: ${{ inputs.environment }}
+      PREDECESSOR: ${{ inputs.predecessor }}
+      RELEASE_RUN_ID: ${{ inputs.release_run_id }}
+      PREDECESSOR_RUN_ID: ${{ inputs.predecessor_run_id }}
+      OPERATION: ${{ inputs.operation }}
+    steps:
+      - name: Check out trusted pipeline code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate workflow inputs
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          chain = {"sandbox": "", "dev": "sandbox", "test": "dev", "preprod": "test", "prod": "preprod"}
+          target = os.environ["TARGET_ENVIRONMENT"]
+          if target not in chain or chain[target] != os.environ["PREDECESSOR"]:
+              raise SystemExit("Invalid environment promotion sequence")
+          if os.environ["OPERATION"] not in ("plan", "deploy"):
+              raise SystemExit("Operation must be plan or deploy")
+          for key in ("RELEASE_RUN_ID", *(["PREDECESSOR_RUN_ID"] if chain[target] else [])):
+              if not re.fullmatch(r"[1-9][0-9]*", os.environ[key]):
+                  raise SystemExit(f"{key} must be a positive run ID")
+          PY
+      - name: Verify release workflow provenance
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 onboarding/scripts/promotion.py verify-run --run-id "$RELEASE_RUN_ID" --workflow onboarding-release.yml --output release-run.json
+          python3 - <<'PY'
+          import json
+          import os
+          metadata = json.load(open("release-run.json"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"source_sha={metadata['source_sha']}\n")
+          PY
+      - name: Download the verified release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: onboarding-release
+          path: bundle
+          run-id: ${{ inputs.release_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify release contents and source commit
+        env:
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+        run: python3 onboarding/scripts/promotion.py verify --bundle bundle --source-sha "$RELEASE_SHA"
+      - name: Verify predecessor workflow provenance
+        if: inputs.predecessor != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 onboarding/scripts/promotion.py verify-run --run-id "$PREDECESSOR_RUN_ID" --workflow "onboarding-$PREDECESSOR.yml" --output predecessor-run.json
+      - name: Download predecessor deployment receipt
+        if: inputs.predecessor != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: receipt-${{ inputs.predecessor }}
+          path: previous
+          run-id: ${{ inputs.predecessor_run_id }}
+          github-token: ${{ github.token }}
+      - name: Require the same release to have passed the preceding environment
+        if: inputs.predecessor != ''
+        run: >-
+          python3 onboarding/scripts/promotion.py verify-receipt
+          --bundle bundle --receipt previous/receipt.json
+          --environment "$PREDECESSOR" --release-run-id "$RELEASE_RUN_ID"
+          --run-metadata predecessor-run.json
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/onboarding-venv"
+          "$RUNNER_TEMP/onboarding-venv/bin/python" -m pip install -r onboarding/requirements.txt
+          echo "$RUNNER_TEMP/onboarding-venv/bin" >> "$GITHUB_PATH"
+      - name: Install pinned kongctl
+        run: bash onboarding/scripts/install-tools.sh
+      - name: Prepare target plan and show the review diff
+        id: prepare
+        env:
+          KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
+          EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
+          EXPECTED_NAMESPACE: ${{ vars.EXPECTED_NAMESPACE }}
+        run: python onboarding/scripts/deploy.py --bundle bundle --environment "$TARGET_ENVIRONMENT" --operation prepare --plan-dir reviewed
+      - name: Save this run's reviewed plan
+        if: inputs.operation == 'deploy'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: plan-${{ github.run_attempt }}
+          path: reviewed/
+          retention-days: 1
+          if-no-files-found: error
+
+  apply:
+    needs: plan
+    if: inputs.operation == 'deploy' && github.ref == 'refs/heads/main'
+    runs-on: ${{ fromJSON(vars.AI_APPLY_RUNNERS || '{}')[inputs.environment] || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    env:
+      RELEASE_RUN_ID: ${{ inputs.release_run_id }}
+      TARGET_ENVIRONMENT: ${{ inputs.environment }}
+    steps:
+      - name: Check out trusted pipeline code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download the verified release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: onboarding-release
+          path: bundle
+          run-id: ${{ inputs.release_run_id }}
+          github-token: ${{ github.token }}
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/onboarding-venv"
+          "$RUNNER_TEMP/onboarding-venv/bin/python" -m pip install -r onboarding/requirements.txt
+          echo "$RUNNER_TEMP/onboarding-venv/bin" >> "$GITHUB_PATH"
+      - name: Install pinned kongctl
+        run: bash onboarding/scripts/install-tools.sh
+      - name: Download this run's reviewed plan
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: plan-${{ github.run_attempt }}
+          path: reviewed
+      - name: Apply the reviewed plan and verify the three endpoints
+        env:
+          APPROVAL_HASH: ${{ needs.plan.outputs.approval_hash }}
+          KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
+          EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
+          EXPECTED_NAMESPACE: ${{ vars.EXPECTED_NAMESPACE }}
+          SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}
+        run: python onboarding/scripts/deploy.py --bundle bundle --environment "$TARGET_ENVIRONMENT" --operation execute --plan-dir reviewed
+      - name: Record a successful deployment
+        if: inputs.operation == 'deploy'
+        run: >-
+          python onboarding/scripts/promotion.py receipt --bundle bundle
+          --environment "$TARGET_ENVIRONMENT" --release-run-id "$RELEASE_RUN_ID"
+          --output receipt/receipt.json
+      - name: Publish deployment receipt
+        if: inputs.operation == 'deploy'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: receipt-${{ inputs.environment }}
+          path: receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: false

@@ -1,0 +1,14 @@
+# Contracts are shared by every environment. Only connection settings vary.
+llm:
+  name: assistant
+  contract: contracts/llm/assistant.openapi.yaml
+  path: /llm/assistant
+  max_tokens: 128
+mcp:
+  name: tools
+  contract: contracts/mcp/tools.json
+  path: /mcp/tools
+a2a:
+  name: helper
+  contract: contracts/a2a/agent-card.json
+  path: /agents/helper

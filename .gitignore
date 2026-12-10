@@ -1,0 +1,17 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+build/
+bundle/
+plan-artifact/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+crash.log
+*.log
+.env
+*.pem
+*.key
+!*.example

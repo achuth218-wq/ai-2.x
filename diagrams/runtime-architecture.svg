@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1450" viewBox="0 0 1600 1450" role="img" aria-labelledby="title desc">
+<title id="title">Kong AI Gateway runtime isolation</title><desc id="desc">Five separate Konnect AI Gateways connect over mTLS to five isolated existing self-hosted data-plane fleets. The application request path stays in the data plane, separate from Konnect management.</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,4 L0,8 Z" fill="#607A94"/></marker>
+  <marker id="greenArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,4 L0,8 Z" fill="#087F67"/></marker>
+  <marker id="purpleArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,4 L0,8 Z" fill="#7553B8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#F7FAFD"/>
+<style>text { font-family: Arial, Helvetica, sans-serif; } .title {font-size:40px;font-weight:700;fill:#152D46;} .subtitle {font-size:21px;fill:#506780;} .heading {font-size:22px;font-weight:700;fill:#152D46;} .body {font-size:20px;fill:#506780;} .small {font-size:17px;fill:#506780;} .tiny {font-size:15px;fill:#506780;} .eyebrow {font-size:17px;font-weight:700;letter-spacing:1.7px;} </style>
+<text class="title" x="64" y="73" text-anchor="start">Kong AI Gateway · Runtime architecture</text>
+<text class="subtitle" x="64" y="112" text-anchor="start">One gateway and one isolated data-plane fleet per environment.</text>
+<rect x="64" y="153" width="720" height="68" rx="12" fill="#F2EDFA" stroke="#D8CBEA" stroke-width="1.5"/>
+<text class="eyebrow" x="88" y="181" text-anchor="start" style="fill:#7553B8">TERRAFORM READS</text>
+<text class="small" x="88" y="207" text-anchor="start">Existing gateway identity and compatibility settings</text>
+<rect x="816" y="153" width="720" height="68" rx="12" fill="#EAF7F1" stroke="#B9DCCB" stroke-width="1.5"/>
+<text class="eyebrow" x="840" y="181" text-anchor="start" style="fill:#087F67">KONGCTL OWNS</text>
+<text class="small" x="840" y="207" text-anchor="start">LLM models, MCP endpoints and A2A agents</text>
+<rect x="64" y="260" width="1472" height="229" rx="18" fill="#EAF7F1" stroke="#9FCDB9" stroke-width="2"/>
+<text class="eyebrow" x="88" y="300" text-anchor="start" style="fill:#087F67">KONG KONNECT · MANAGED CONTROL PLANES</text>
+<rect x="88" y="326" width="264" height="135" rx="14" fill="#FFFFFF" stroke="#BDD8CC" stroke-width="1.5"/>
+<text class="heading" x="220" y="362" text-anchor="middle" style="fill:#087F67">Sandbox</text>
+<text class="body" x="220" y="400" text-anchor="middle">Dedicated AI Gateway</text>
+<text class="small" x="220" y="433" text-anchor="middle">LLM · MCP · A2A</text>
+<rect x="378" y="326" width="264" height="135" rx="14" fill="#FFFFFF" stroke="#BDD8CC" stroke-width="1.5"/>
+<text class="heading" x="510" y="362" text-anchor="middle" style="fill:#087F67">Dev</text>
+<text class="body" x="510" y="400" text-anchor="middle">Dedicated AI Gateway</text>
+<text class="small" x="510" y="433" text-anchor="middle">LLM · MCP · A2A</text>
+<rect x="668" y="326" width="264" height="135" rx="14" fill="#FFFFFF" stroke="#BDD8CC" stroke-width="1.5"/>
+<text class="heading" x="800" y="362" text-anchor="middle" style="fill:#087F67">Test</text>
+<text class="body" x="800" y="400" text-anchor="middle">Dedicated AI Gateway</text>
+<text class="small" x="800" y="433" text-anchor="middle">LLM · MCP · A2A</text>
+<rect x="958" y="326" width="264" height="135" rx="14" fill="#FFFFFF" stroke="#BDD8CC" stroke-width="1.5"/>
+<text class="heading" x="1090" y="362" text-anchor="middle" style="fill:#087F67">Preprod</text>
+<text class="body" x="1090" y="400" text-anchor="middle">Dedicated AI Gateway</text>
+<text class="small" x="1090" y="433" text-anchor="middle">LLM · MCP · A2A</text>
+<rect x="1248" y="326" width="264" height="135" rx="14" fill="#FFFFFF" stroke="#BDD8CC" stroke-width="1.5"/>
+<text class="heading" x="1380" y="362" text-anchor="middle" style="fill:#087F67">Prod</text>
+<text class="body" x="1380" y="400" text-anchor="middle">Dedicated AI Gateway</text>
+<text class="small" x="1380" y="433" text-anchor="middle">LLM · MCP · A2A</text>
+<text class="small" x="800" y="537" text-anchor="middle">CONTROL PLANE CONNECTIONS · mTLS configuration + health / telemetry</text>
+<path d="M220,489 L220,514" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M220,551 L220,603" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#greenArrow)"/>
+<path d="M510,489 L510,514" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M510,551 L510,603" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#greenArrow)"/>
+<path d="M800,489 L800,514" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M800,551 L800,603" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#greenArrow)"/>
+<path d="M1090,489 L1090,514" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M1090,551 L1090,603" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#greenArrow)"/>
+<path d="M1380,489 L1380,514" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M1380,551 L1380,603" fill="none" stroke="#087F67" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#greenArrow)"/>
+<rect x="64" y="609" width="1472" height="228" rx="18" fill="#EDF4FF" stroke="#A8C4EC" stroke-width="2"/>
+<text class="eyebrow" x="88" y="650" text-anchor="start" style="fill:#2868D7">YOUR INFRASTRUCTURE · EXISTING SELF-HOSTED DATA PLANES</text>
+<rect x="88" y="677" width="264" height="130" rx="14" fill="#FFFFFF" stroke="#BED0E6" stroke-width="1.5"/>
+<text class="heading" x="220" y="711" text-anchor="middle" style="fill:#2868D7">Sandbox fleet</text>
+<text class="body" x="220" y="750" text-anchor="middle">Existing proxy nodes</text>
+<text class="small" x="220" y="781" text-anchor="middle">Separate identity + secrets</text>
+<rect x="378" y="677" width="264" height="130" rx="14" fill="#FFFFFF" stroke="#BED0E6" stroke-width="1.5"/>
+<text class="heading" x="510" y="711" text-anchor="middle" style="fill:#2868D7">Dev fleet</text>
+<text class="body" x="510" y="750" text-anchor="middle">Existing proxy nodes</text>
+<text class="small" x="510" y="781" text-anchor="middle">Separate identity + secrets</text>
+<rect x="668" y="677" width="264" height="130" rx="14" fill="#FFFFFF" stroke="#BED0E6" stroke-width="1.5"/>
+<text class="heading" x="800" y="711" text-anchor="middle" style="fill:#2868D7">Test fleet</text>
+<text class="body" x="800" y="750" text-anchor="middle">Existing proxy nodes</text>
+<text class="small" x="800" y="781" text-anchor="middle">Separate identity + secrets</text>
+<rect x="958" y="677" width="264" height="130" rx="14" fill="#FFFFFF" stroke="#BED0E6" stroke-width="1.5"/>
+<text class="heading" x="1090" y="711" text-anchor="middle" style="fill:#2868D7">Preprod fleet</text>
+<text class="body" x="1090" y="750" text-anchor="middle">Existing proxy nodes</text>
+<text class="small" x="1090" y="781" text-anchor="middle">Separate identity + secrets</text>
+<rect x="1248" y="677" width="264" height="130" rx="14" fill="#FFFFFF" stroke="#BED0E6" stroke-width="1.5"/>
+<text class="heading" x="1380" y="711" text-anchor="middle" style="fill:#2868D7">Prod fleet</text>
+<text class="body" x="1380" y="750" text-anchor="middle">Existing proxy nodes</text>
+<text class="small" x="1380" y="781" text-anchor="middle">Separate identity + secrets</text>
+<text class="eyebrow" x="64" y="902" text-anchor="start" style="fill:#2868D7">TRAFFIC PATH INSIDE EACH ENVIRONMENT</text>
+<text class="small" x="1536" y="902" text-anchor="end">Konnect is outside the application request path</text>
+<rect x="64" y="945" width="270" height="148" rx="18" fill="#EEF4FF" stroke="#D7E2EC" stroke-width="1.5"/>
+<rect x="64" y="963" width="5" height="112" rx="2.5" fill="#2868D7"/>
+<text class="heading" x="88" y="987" text-anchor="start">Applications</text>
+<text class="body" x="88" y="1023" text-anchor="start">AI apps / agents</text>
+<text class="body" x="88" y="1050" text-anchor="start">LLM · MCP · A2A</text>
+<rect x="400" y="945" width="290" height="148" rx="18" fill="#EEF4FF" stroke="#D7E2EC" stroke-width="1.5"/>
+<rect x="400" y="963" width="5" height="112" rx="2.5" fill="#2868D7"/>
+<text class="heading" x="424" y="987" text-anchor="start">Load balancer</text>
+<text class="body" x="424" y="1023" text-anchor="start">Environment DNS + TLS</text>
+<text class="body" x="424" y="1050" text-anchor="start">Existing proxy endpoint</text>
+<rect x="756" y="945" width="354" height="148" rx="18" fill="#EAF7F1" stroke="#D7E2EC" stroke-width="1.5"/>
+<rect x="756" y="963" width="5" height="112" rx="2.5" fill="#087F67"/>
+<text class="heading" x="780" y="987" text-anchor="start">AI Gateway data planes</text>
+<text class="body" x="780" y="1023" text-anchor="start">Authentication + policy checks</text>
+<text class="body" x="780" y="1050" text-anchor="start">Routing + quotas + guardrails</text>
+<rect x="1176" y="945" width="360" height="148" rx="18" fill="#EDF7FA" stroke="#D7E2EC" stroke-width="1.5"/>
+<rect x="1176" y="963" width="5" height="112" rx="2.5" fill="#167D92"/>
+<text class="heading" x="1200" y="987" text-anchor="start">Upstream services</text>
+<text class="body" x="1200" y="1023" text-anchor="start">LLM providers</text>
+<text class="body" x="1200" y="1050" text-anchor="start">MCP servers / A2A agents</text>
+<path d="M334,1018 L393,1018" fill="none" stroke="#087F67" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#greenArrow)"/>
+<path d="M690,1018 L749,1018" fill="none" stroke="#087F67" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#greenArrow)"/>
+<path d="M1110,1018 L1169,1018" fill="none" stroke="#087F67" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#greenArrow)"/>
+<rect x="400" y="1170" width="350" height="119" rx="14" fill="#FFF6E6" stroke="#E7D1AA" stroke-width="1.5"/>
+<text class="heading" x="424" y="1208" text-anchor="start" style="fill:#B57812">Secret manager / PKI</text>
+<text class="small" x="424" y="1241" text-anchor="start">Provider credentials + private keys</text>
+<text class="small" x="424" y="1266" text-anchor="start">Mounted or resolved at runtime</text>
+<rect x="1176" y="1170" width="360" height="119" rx="14" fill="#F2EDFA" stroke="#D8CBEA" stroke-width="1.5"/>
+<text class="heading" x="1200" y="1208" text-anchor="start" style="fill:#7553B8">Observability</text>
+<text class="small" x="1200" y="1241" text-anchor="start">Metrics · health · cost · alerts</text>
+<text class="small" x="1200" y="1266" text-anchor="start">Payload logging requires opt-in</text>
+<path d="M750,1229 L848,1229 L848,1099" fill="none" stroke="#B57812" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<path d="M1027,1093 L1027,1229 L1170,1229" fill="none" stroke="#7553B8" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#purpleArrow)"/>
+<path d="M65,1340 L115,1340" fill="none" stroke="#087F67" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#greenArrow)"/>
+<text class="small" x="132" y="1347" text-anchor="start">Application traffic</text>
+<path d="M395,1340 L445,1340" fill="none" stroke="#607A94" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text class="small" x="462" y="1347" text-anchor="start">Configuration / secrets / telemetry</text>
+<text class="small" x="1536" y="1347" text-anchor="end">No shared gateway or data-plane fleet between environments</text>
+<path d="M64,1378 L1536,1378" fill="none" stroke="#D7E2EC" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text class="tiny" x="64" y="1403" text-anchor="start">DESIGN REFERENCE · Konnect-managed control plane + self-hosted data planes</text>
+<text class="tiny" x="64" y="1427" text-anchor="start">Kong official docs: developer.konghq.com/ai-gateway/architecture/ · developer.konghq.com/kongctl/declarative/environments/</text>
+<text class="tiny" x="1536" y="1403" text-anchor="end">10 DEC 2026</text>
+</svg>

@@ -1,0 +1,36 @@
+name: AI onboarding - dev
+run-name: dev / ${{ inputs.operation }} / release ${{ inputs.release_run_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_run_id:
+        description: Successful AI onboarding release workflow run ID
+        type: string
+        required: true
+      operation:
+        description: Preview changes or deploy the release
+        type: choice
+        options: [plan, deploy]
+        default: plan
+        required: true
+      predecessor_run_id:
+        description: Successful sandbox deployment run ID for this release
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  onboard:
+    if: github.ref == 'refs/heads/main'
+    secrets: inherit
+    uses: ./.github/workflows/onboarding-deploy.yml
+    with:
+      environment: dev
+      release_run_id: ${{ inputs.release_run_id }}
+      operation: ${{ inputs.operation }}
+      predecessor: sandbox
+      predecessor_run_id: ${{ inputs.predecessor_run_id }}

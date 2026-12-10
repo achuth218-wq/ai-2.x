@@ -1,0 +1,20 @@
+{
+  "protocolVersion": "0.3.0",
+  "name": "Order helper",
+  "description": "Read-only order assistance.",
+  "url": "https://contract.invalid/agents/helper",
+  "version": "1.0.0",
+  "preferredTransport": "JSONRPC",
+  "capabilities": {"streaming": false, "pushNotifications": false},
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "order-status",
+      "name": "Order status",
+      "description": "Explain a synthetic order status.",
+      "tags": ["orders", "read-only"],
+      "examples": ["What is the status of demo-001?"]
+    }
+  ]
+}

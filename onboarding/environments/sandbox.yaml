@@ -1,0 +1,24 @@
+# Replace all .invalid hosts and sample UUIDs before enabling this environment.
+name: sandbox
+deployment_enabled: false
+region: us
+ai_runtime_minor: '2.3'
+ai_gateway_id: 00000000-0000-4000-8000-000000000200
+ai_gateway_name: onboarding-sandbox-ai
+namespace: onboarding-sandbox
+ai_proxy_url: https://ai.sandbox.invalid
+# Existing platform resources: this pipeline does not create identities or credentials.
+auth_strategy_name: onboarding-sandbox-oidc
+model_provider_name: onboarding-sandbox-openai
+model_name: mock-chat
+llm_upstream_url: https://llm.sandbox.invalid/v1/chat/completions
+mcp_upstream_url: https://tools.sandbox.invalid/mcp
+a2a_upstream_url: https://agent.sandbox.invalid
+allowed_upstream_hosts:
+  - llm.sandbox.invalid
+  - tools.sandbox.invalid
+  - agent.sandbox.invalid
+sandbox:
+  mocks_only: true
+  # Sandbox hosts must live under this dedicated DNS zone; enforce network egress too.
+  upstream_dns_suffix: sandbox.invalid

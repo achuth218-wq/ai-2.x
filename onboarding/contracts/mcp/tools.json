@@ -8,7 +8,7 @@
         "type": "object",
         "properties": {"order_id": {"type": "string"}},
         "required": ["order_id"],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "annotations": {"readOnlyHint": true, "destructiveHint": false}
     }

@@ -1,0 +1,9 @@
+{
+  "name": "sandbox",
+  "namespace": "onboarding-sandbox",
+  "region": "us",
+  "ai_gateway_id": "12bdc542-8640-467f-bcd5-5d36d002209c",
+  "ai_gateway_name": "my-test",
+  "ai_proxy_url": "https://ai.sandbox.invalid",
+  "runtime_minor": "2.2"
+}

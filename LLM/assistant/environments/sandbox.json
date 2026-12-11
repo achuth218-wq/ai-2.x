@@ -1,0 +1,9 @@
+{
+  "auth_strategy_name": "onboarding-sandbox-oidc",
+  "llm_upstream_url": "https://llm.sandbox.invalid/v1/chat/completions",
+  "llm_requests_per_minute": 60,
+  "smoke_tests": false,
+  "model_name": "mock-chat",
+  "model_provider_name": "onboarding-sandbox-openai",
+  "owner": "terraform"
+}

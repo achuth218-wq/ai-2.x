@@ -1,0 +1,5 @@
+{
+  "name": "tools",
+  "contract": "contracts/tools.json",
+  "path": "/mcp/tools"
+}

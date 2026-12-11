@@ -1,0 +1,9 @@
+{
+  "name": "prod",
+  "namespace": "onboarding-prod",
+  "region": "us",
+  "ai_gateway_id": "",
+  "ai_gateway_name": "onboarding-prod-ai",
+  "ai_proxy_url": "https://ai.prod.invalid",
+  "runtime_minor": "2.2"
+}

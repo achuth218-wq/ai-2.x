@@ -1,0 +1,108 @@
+name: AI services
+run-name: ${{ inputs.operation }} · ${{ inputs.target }} · ${{ inputs.service_folder }}
+on:
+  pull_request:
+    paths: ["LLM/**", "MCP/**", "A2A/**", "scripts/folders.py", ".github/workflows/ai-services.yml"]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment
+        type: choice
+        required: true
+        options: [dev, qa, preprod, prod, sandbox]
+      service_folder:
+        description: Service folder to deploy
+        required: true
+        type: choice
+        options:
+        # BEGIN SERVICE FOLDERS
+          - assistant
+          - tools
+          - helper
+        # END SERVICE FOLDERS
+      operation:
+        description: Preview or deploy
+        type: choice
+        required: true
+        options: [plan, deploy]
+permissions:
+  contents: read
+concurrency:
+  group: kong-ai-${{ inputs.target || github.ref }}-${{ inputs.service_folder || github.event_name }}
+  cancel-in-progress: false
+jobs:
+  selector-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 scripts/folders.py --check
+  plan:
+    needs: selector-check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: ${{ format('{0}-plan', inputs.target) }}
+    runs-on: ubuntu-24.04
+    outputs:
+      digest: ${{ steps.review.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/ai-venv"
+          "$RUNNER_TEMP/ai-venv/bin/pip" install -r requirements.txt
+          echo "$RUNNER_TEMP/ai-venv/bin" >> "$GITHUB_PATH"
+          bash scripts/install-tools.sh
+      - name: Verify gateway and show service and policy diff
+        id: review
+        env:
+          TARGET: ${{ inputs.target }}
+          SERVICE_FOLDER: ${{ inputs.service_folder }}
+          TF_ORGANIZATION: ${{ vars.TF_ORGANIZATION }}
+          TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
+          EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
+          KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
+        run: python scripts/dispatch.py "$TARGET" "$SERVICE_FOLDER" plan
+      - if: inputs.operation == 'deploy'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-plan-${{ github.run_attempt }}
+          path: review/
+          retention-days: 1
+          if-no-files-found: error
+  apply:
+    needs: plan
+    if: inputs.operation == 'deploy'
+    runs-on: ${{ fromJSON(vars.AI_APPLY_RUNNERS || '{}')[inputs.target] || 'ubuntu-24.04' }}
+    environment: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: reviewed-plan-${{ github.run_attempt }}
+          path: review
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/ai-venv"
+          "$RUNNER_TEMP/ai-venv/bin/pip" install -r requirements.txt
+          echo "$RUNNER_TEMP/ai-venv/bin" >> "$GITHUB_PATH"
+          bash scripts/install-tools.sh
+      - name: Execute reviewed plan and verify endpoints
+        env:
+          TARGET: ${{ inputs.target }}
+          SERVICE_FOLDER: ${{ inputs.service_folder }}
+          TF_ORGANIZATION: ${{ vars.TF_ORGANIZATION }}
+          TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
+          EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
+          KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
+          REVIEW_DIGEST: ${{ needs.plan.outputs.digest }}
+          SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}
+        run: python scripts/dispatch.py "$TARGET" "$SERVICE_FOLDER" apply

@@ -1,0 +1,6 @@
+{
+  "name": "assistant",
+  "contract": "contracts/assistant.openapi.yaml",
+  "path": "/llm/assistant",
+  "max_tokens": 128
+}

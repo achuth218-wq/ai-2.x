@@ -1,93 +1,51 @@
-# Kong AI Gateway 2.3 — service deployment automation
+# Kong AI Gateway 2.2+ • Deploy one service folder
 
-Deploy LLM models, MCP endpoints, and A2A agents to **existing Konnect-managed AI Gateways** using GitHub Actions and kongctl. Build a configuration release once and promote the same release through **sandbox → dev → test → preprod → prod**. Each environment has an independent entry workflow and uses the shared deployment implementation.
+In **Actions → AI services → Run workflow**, choose an environment, a service folder (for example **assistant**) and **plan** or **deploy**. A deploy run builds a plan, waits for any configured environment approval and applies that same plan. LLM, MCP and A2A services are independently deployable. The same service template serves every environment. Konnect hosts the control plane and your existing data planes serve the routes.
 
-This package is scoped to service onboarding. Your AI Gateways, data planes, model providers, authentication strategies, upstream applications, TLS, and platform policies must already exist. No cluster, gateway, data plane, certificate, consumer, provider credential, or authentication strategy is provisioned by the service workflow. The optional Terraform component reads existing gateway references and validates the target; it does not own or deploy the same services as kongctl.
+![Deployment workflow](diagrams/deployment-workflow.png)
 
-[Colour pipeline diagram](diagrams/delivery-architecture.png) · [Colour runtime diagram](diagrams/runtime-architecture.png) · [Editable pipeline SVG](diagrams/delivery-architecture.svg)
+## Folder layout
 
-## Start here
+    LLM/assistant/
+        manifest.yaml          # LLM endpoint, its policies, and attachment list
+        service.json           # Contract, public path and smoke request identity
+        contracts/             # OpenAPI specification
+        environments/          # Per-target upstream, provider, auth, limits and owner
+    MCP/tools/               # Same layout, MCP tool contract
+    A2A/helper/              # Same layout, A2A Agent Card
+    environments/              # Shared target gateway UUID, region, proxy origin, runtime floor
+    terraform/                 # Shared provider resources and state configuration
+    scripts/                   # Onboarding, selection, plan/apply and protocol smoke client
+    .github/workflows/ai-services.yml
 
-1. Copy this package into your GitHub repository, including the hidden `.github` directory. Review any older workflows that could also write the same resources. Use a protected `main` branch.
-2. Configure the five files in `onboarding/environments/`. Replace the sample UUIDs, names, and `.invalid` URLs with your existing values. Keep each environment bound to a distinct AI Gateway, namespace, and proxy origin. Use **`preprod`** as the fourth GitHub Environment name.
-3. Replace the example LLM OpenAPI contract, MCP tool contract, and A2A Agent Card in `onboarding/contracts/` with the contracts of your upstream applications. Configure service names and gateway paths in `onboarding/catalog.yaml`.
-4. Configure the GitHub Environments, variables, tokens, and runner access described in [SETUP.md](docs/SETUP.md).
-5. Set `deployment_enabled: true` in each environment file once its values are ready. A disabled or placeholder target cannot be planned or deployed. Commit the configuration through a pull request.
-6. Merge to `main`. **AI onboarding - validate and build release** validates and publishes one immutable `onboarding-release` artifact. Record its GitHub Actions run ID.
-7. Dispatch the sandbox workflow with that `release_run_id`. For a deployment, select `deploy`: the planning job produces the review artifact, then the protected apply job waits for your environment approval. Inspect that run's diff before approving it.
-8. Promote by independently dispatching dev, test, preprod, and prod with the **same release run ID** and the immediately previous successful deployment run ID. Every target creates its own fresh plan.
+## Onboard a service
 
-See the local test results and live deployment prerequisites in [VALIDATION.md](docs/VALIDATION.md).
+From the repository root, install the dependencies in requirements.txt. Run the matching command, substituting the name of your service:
 
-## What is included
+    python scripts/new_service.py llm claims-chat
+    python scripts/new_service.py mcp inventory-tools
+    python scripts/new_service.py a2a billing-agent
 
-| Directory | Purpose |
-| --- | --- |
-| `.github/workflows/` | Release validation, five manual environment entry points, reusable plan/apply implementation, optional Terraform reference verification |
-| `onboarding/catalog.yaml` | Example LLM, MCP, and A2A service identities, paths, and contracts |
-| `onboarding/environments/` | Five versioned non-secret configuration files |
-| `onboarding/contracts/` | OpenAPI, MCP discovery, and A2A Agent Card contracts |
-| `onboarding/scripts/` | Rendering, CLI installation, provenance verification, planning, deployment, and smoke tests |
-| `onboarding/tests/` | Configuration, promotion, plan integrity, and protocol test coverage |
-| `terraform/` | Optional read-only target-reference validation |
-| `diagrams/` | Colour architecture diagrams and editable diagram sources |
-| `docs/` | Setup, operation, architecture references, and validation notes |
+Each command makes a folder from the matching example, creates distinct Kong resource and policy names and route, and updates the workflow choice list. Edit the new folder's manifest, contract, service.json and target environments. Upstream URLs begin as .invalid placeholders. Keep the public path in service.json aligned with the manifest. Configure the actual model/provider for an LLM, tool list for MCP or Agent Card for A2A. For additional policy requirements, define the policy under ai_gateway_policies in this folder's manifest and attach its !ref under the endpoint's policies list. The LLM example combines a request limit with a prompt guard. Each entity supports one attachment per policy type. Avoid reusing managed policy names or route selectors across folders.
 
-## Service ownership
+**Commit both the service folder and the updated workflow to main.** GitHub's native dropdown uses the choice list committed in the workflow YAML. For a manually created folder, run **python scripts/folders.py** to regenerate it. The PR check detects an outdated list. Keep the three example folders available as source templates for the onboarding helper.
 
-| Object | Ownership |
-| --- | --- |
-| Existing AI Gateway and its data planes | Existing platform automation |
-| Existing model provider, OIDC strategy, credentials and global policies | Existing platform automation |
-| LLM AI Model | This package, through kongctl |
-| MCP passthrough listener | This package, through kongctl |
-| A2A AI Agent | This package, through kongctl |
-| Terraform gateway reference | Read-only identity verification |
+## Configure GitHub for a target
 
-The examples contain one service of each type and apply them together as one tested release. They expose existing MCP and A2A implementations; they do not generate or deploy upstream server code. Provider-specific settings and application contracts are inputs you must supply.
+1. Put your real gateway UUID, API name, region and HTTPS proxy origin in environments/<target>.json. The example sandbox references my-test. Fill in the selected folder's environments/<target>.json with real upstream URLs and the name of an existing OIDC strategy. Configure the LLM provider in that folder when applicable.
+2. For QA, create GitHub Environments **qa-plan** and **qa**, restricted to main. Repeat for dev, preprod, prod or sandbox as needed. On both set **EXPECTED_AI_GATEWAY_ID** (variable) and **KONNECT_TOKEN** (secret). Use a read token for planning and a system account authorized to manage the selected endpoint and policies for deployment. Configure required reviewers on qa if desired.
+3. Set **SMOKE_BEARER_TOKEN** on qa for the inbound endpoint check. Sandbox can opt out via the selected folder's smoke_tests setting. For private proxy access configure a reachable Linux x64 runner via the optional repository variable AI_APPLY_RUNNERS, e.g. `{"qa":"private-qa-linux"}`. The online installers require internet access.
+4. For Terraform set repository variable **TF_ORGANIZATION** and set **TF_TOKEN** as a secret on both qa-plan and qa. Use separate HCP Terraform workspaces in **Local execution mode**, with state read/lock permissions on plan and write/lock on deploy. Create **kong-ai-qa-llm-claims-chat** for the new LLM/claims-chat folder. Each new folder uses kong-ai-<target>-<family>-<slug>. For compatibility the three original folders retain their former per-type workspace names (e.g. kong-ai-qa-llm for llm/assistant).
+5. Select **qa / claims-chat / deploy**. Only that folder is planned/applied; other services and their states are excluded. Review the plan, approve if required, and check the selected gateway in Konnect for the expected endpoint and policies. A failed smoke test can follow a successful configuration write.
 
-The shared configuration is rendered for all environments during the release build. The contracts remain identical; target gateway IDs, URLs, provider/auth names, and model names come from the selected environment file. Editing any versioned input creates a new release. Secrets are supplied at runtime and are not put into release bundles.
+## Moving from the previous ZIP
 
-## Deployment behavior
+Preserve your real configuration values before copying. Transfer gateway-wide fields to the top-level environment file, and service-specific fields into each folder's environment file. Retain **owner: kongctl** for objects already managed by kongctl until explicitly migrating to Terraform. Do not apply unexpected creates for existing objects. Freeze other writers and import them into the intended service workspace before enabling Terraform. If a previous per-type workspace already manages several endpoints, split/migrate that state before using this package. A plan with deletes or replacements is rejected. Renaming a folder changes its selector and may change its state workspace; migrate first. Replace the old AI services workflow rather than installing a second writer.
 
-- Pull requests run offline checks without Konnect deployment credentials.
-- Deployments accept artifacts only from a successful trusted `main` release workflow in the same repository. File membership and SHA-256 digests are verified.
-- Environment entry workflows fix their target and predecessor. A successful receipt must match the release being promoted. A preview cannot authorize promotion.
-- Planning and applying are separate jobs. The apply job executes the plan produced and reviewed in that same workflow run, rather than silently creating a different plan after approval.
-- Per-environment workflow concurrency serializes this package's writes and does not cancel an in-progress deployment. Administrative writes and other repositories still need organizational coordination.
-- Existing gateway IDs and namespaces are checked against independent GitHub Environment variables before live operations.
-- `kongctl apply` creates and updates declared endpoints. It does not prune omitted endpoints or alter the external parent gateway.
-- A failed apply is not a transaction rollback. A failed apply or smoke check produces no successful promotion receipt.
+Terraform 1.17.2 with kong/konnect 3.25.0 and kongctl 1.30.0 are pinned. The sample Terraform adapter supports OpenAI-compatible models, MCP passthrough listeners and A2A agents. Review custom manifest fields against the adapter before extending the schema. Never put provider secrets in service folders or plan artifacts.
 
-See [OPERATIONS.md](docs/OPERATIONS.md) for recovery, drift review, and routine changes.
+[Kong AI Policies](https://developer.konghq.com/ai-gateway/entities/ai-policy/) · [Kong policy attachment example](https://developer.konghq.com/ai-gateway/rate-limit-a2a-traffic/) · [Kong Terraform provider](https://github.com/Kong/terraform-provider-konnect/tree/v3.25.0/docs/resources)
 
-## Version scope
+## Subfolder selection and migration
 
-The environment examples target **AI Gateway 2.3** and the automation pins **kongctl 1.30.0**. The CLI version is independent of the data-plane version. This package does not install or upgrade your gateways. The managed service fields use the native AI Gateway 2.x entity model, not traditional Gateway Services/Routes/Plugins.
-
-As checked on **9 December 2026**, Kong lists AI Gateway 2.3 full support ending **4 December 2026**, with sunset support ending **4 January 2027**. Confirm your organization's runtime support decision before production use. The current [official support policy](https://developer.konghq.com/ai-gateway/version-support-policy/) is authoritative. An offline schema validation cannot certify your live fleet's version or feature compatibility.
-
-## Local checks
-
-Use Python 3.12 and the pinned kongctl version for reproducibility. CI installs kongctl on Linux amd64 with checksum verification. For another workstation architecture, install the matching official release and verify its checksum.
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r onboarding/requirements.txt
-python -m unittest discover -s onboarding/tests -v
-terraform -chdir=terraform init -backend=false
-terraform -chdir=terraform test
-
-# Run inside your committed repository, with kongctl 1.30.0 on PATH.
-python onboarding/scripts/build.py \
-  --output build/local-release \
-  --source-sha "$(git rev-parse HEAD)"
-python onboarding/scripts/promotion.py verify --bundle build/local-release
-```
-
-Use a new build output directory for each build. The renderer refuses to mix a new release with stale files. The optional Terraform integration has its own instructions in [INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md); despite the filename, it is reference verification only.
-
-## Official references
-
-See [REFERENCES.md](docs/REFERENCES.md) for the Kong and GitHub sources used for the architecture and implementation.
+The selector displays just the subfolder name, so choose a unique name across all three families. A deployment uses a concurrency lock for the environment and selected subfolder. Different subfolders can run independently against the same gateway. Keep Kong entity names, policy names and routes distinct. The original three services retain their prior Terraform workspace names. When upgrading, move each existing services/<family>/<name> folder into its uppercase family directory at repository root, keeping its settings and secrets configuration. Run python3 scripts/folders.py and commit the generated workflow.

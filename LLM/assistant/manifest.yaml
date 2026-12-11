@@ -1,0 +1,72 @@
+_defaults:
+  kongctl:
+    namespace: !env 'NAMESPACE'
+ai_gateways:
+- ref: existing-ai-gateway
+  _external:
+    id: !env 'AI_GATEWAY_ID'
+ai_gateway_policies:
+- ref: onboarding-llm-rate-limit
+  ai_gateway: existing-ai-gateway
+  name: onboarding-llm-rate-limit
+  display_name: LLM request limit
+  type: rate-limiting-advanced
+  config:
+    limit:
+    - !env LLM_REQUESTS_PER_MINUTE
+    window_size:
+    - 60
+    strategy: local
+    sync_rate: -1
+    namespace: onboarding-llm-rate-limit
+- ref: onboarding-llm-prompt-guard
+  ai_gateway: existing-ai-gateway
+  name: onboarding-llm-prompt-guard
+  display_name: Assistant prompt deny list
+  type: ai-prompt-guard
+  config:
+    deny:
+    - BLOCK_ME_TEST
+ai_gateway_models:
+- ref: onboarding-assistant
+  ai_gateway: existing-ai-gateway
+  name: onboarding-assistant
+  display_name: Onboarding assistant
+  enabled: true
+  labels:
+    environment: !env 'NAME'
+    application: onboarding
+  access:
+    auth_strategies:
+    - !env 'AUTH_STRATEGY_NAME'
+  type: model
+  formats:
+  - type: openai
+  capabilities:
+  - generate
+  config:
+    route:
+      paths:
+      - /llm/assistant
+      protocols:
+      - https
+      strip_path: true
+      preserve_host: false
+      model:
+        body_param: model
+        values:
+        - assistant
+    logging:
+      payloads: false
+    max_request_body_size: 1048576
+  targets:
+  - name: !env 'MODEL_NAME'
+    provider: !env 'MODEL_PROVIDER_NAME'
+    allow_auth_override: false
+    config:
+      type: openai
+      upstream_url: !env 'LLM_UPSTREAM_URL'
+      max_tokens: 128
+  policies:
+  - !ref 'onboarding-llm-rate-limit#name'
+  - !ref 'onboarding-llm-prompt-guard#name'

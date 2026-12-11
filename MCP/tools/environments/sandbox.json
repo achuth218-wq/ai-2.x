@@ -1,0 +1,7 @@
+{
+  "auth_strategy_name": "onboarding-sandbox-oidc",
+  "mcp_upstream_url": "https://tools.sandbox.invalid/mcp",
+  "mcp_requests_per_minute": 60,
+  "smoke_tests": false,
+  "owner": "terraform"
+}

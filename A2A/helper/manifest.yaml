@@ -1,0 +1,48 @@
+_defaults:
+  kongctl:
+    namespace: !env 'NAMESPACE'
+ai_gateways:
+- ref: existing-ai-gateway
+  _external:
+    id: !env 'AI_GATEWAY_ID'
+ai_gateway_policies:
+- ref: onboarding-a2a-rate-limit
+  ai_gateway: existing-ai-gateway
+  name: onboarding-a2a-rate-limit
+  display_name: A2A request limit
+  type: rate-limiting-advanced
+  config:
+    limit:
+    - !env A2A_REQUESTS_PER_MINUTE
+    window_size:
+    - 60
+    strategy: local
+    sync_rate: -1
+    namespace: onboarding-a2a-rate-limit
+ai_gateway_agents:
+- ref: onboarding-helper
+  ai_gateway: existing-ai-gateway
+  name: onboarding-helper
+  display_name: Onboarding helper
+  enabled: true
+  labels:
+    environment: !env 'NAME'
+    application: onboarding
+  access:
+    auth_strategies:
+    - !env 'AUTH_STRATEGY_NAME'
+  type: a2a
+  config:
+    url: !env 'A2A_UPSTREAM_URL'
+    route:
+      paths:
+      - /agents/helper
+      protocols:
+      - https
+      strip_path: true
+      preserve_host: false
+    logging:
+      payloads: false
+    max_request_body_size: 1048576
+  policies:
+  - !ref 'onboarding-a2a-rate-limit#name'

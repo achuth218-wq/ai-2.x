@@ -3,7 +3,7 @@ deployment_enabled: true
 region: us
 ai_runtime_minor: "2.3"
 
-ai_gateway_id: "12bdc542-8640-467f-bcd5-5d36d002209c"
+ai_gateway_id: "
 ai_gateway_name: my-test
 namespace: onboarding-sandbox
 ai_proxy_url: https://ai.sandbox
@@ -22,5 +22,5 @@ allowed_upstream_hosts:
   - agent.sandbox
 
 sandbox:
-  mocks_only: false
+  mocks_only: true
   upstream_dns_suffix: sandbox

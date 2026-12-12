@@ -1,33 +1,16 @@
-name: AI services
-run-name: ${{ inputs.operation }} · ${{ inputs.target }} · ${{ inputs.service_folder }}
+name: AI service deployment
 on:
-  pull_request:
-    paths: ["LLM/**", "MCP/**", "A2A/**", "scripts/folders.py", ".github/workflows/ai-services.yml"]
-  workflow_dispatch:
+  workflow_call:
     inputs:
       target:
-        description: Environment
-        type: choice
+        type: string
         required: true
-        options: [dev, qa, preprod, prod, sandbox]
       service_folder:
-        description: Service folder to deploy
+        type: string
         required: true
-        type: choice
-        options:
-        # BEGIN SERVICE FOLDERS
-          - assistant
-          - support-assistant
-          - knowledge-tools
-          - tools
-          - helper
-          - research-agent
-        # END SERVICE FOLDERS
       operation:
-        description: Preview or deploy
-        type: choice
+        type: string
         required: true
-        options: [plan, deploy]
 permissions:
   contents: read
 concurrency:
@@ -41,7 +24,7 @@ jobs:
       - run: python3 scripts/folders.py --check
   plan:
     needs: selector-check
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     environment: ${{ format('{0}-plan', inputs.target) }}
     runs-on: ubuntu-24.04
     outputs:

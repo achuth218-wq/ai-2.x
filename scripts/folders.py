@@ -1,11 +1,11 @@
-"""Discover installable service folders and synchronize the Actions choice list."""
+"""Discover service folders and synchronize family-specific Actions choice lists."""
 import argparse
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / ".github/workflows/ai-services.yml"
 KINDS = ("llm", "mcp", "a2a")
+WORKFLOWS = {kind: ROOT / f".github/workflows/deploy-{kind}.yml" for kind in KINDS}
 
 
 def inventory():
@@ -28,16 +28,28 @@ def inventory():
 
 
 def sync(check=False):
-    options = "".join("          - " + key + "\n" for key in inventory())
-    current = WORKFLOW.read_text()
-    updated, count = re.subn(r"(?<=        # BEGIN SERVICE FOLDERS\n).*?(?=        # END SERVICE FOLDERS)",
-                             options, current, flags=re.S)
-    if count != 1:
-        raise ValueError("Missing selector markers in workflow")
-    if updated != current:
-        if check:
-            raise ValueError("Refresh the dropdown: python3 scripts/folders.py")
-        WORKFLOW.write_text(updated)
+    services = inventory()
+    updates = {}
+    for kind, workflow in WORKFLOWS.items():
+        names = [name for name, folder in services.items() if folder.parent.name.lower() == kind]
+        if not names:
+            raise ValueError(f"No {kind.upper()} service folders found")
+        options = "".join("          - " + name + "\n" for name in names)
+        current = workflow.read_text()
+        updated, count = re.subn(
+            r"(?<=        # BEGIN SERVICE FOLDERS\n).*?(?=        # END SERVICE FOLDERS)",
+            options,
+            current,
+            flags=re.S,
+        )
+        if count != 1:
+            raise ValueError(f"Missing selector markers in {workflow}")
+        if updated != current:
+            updates[workflow] = updated
+    if check and updates:
+        raise ValueError("Refresh the dropdowns: python3 scripts/folders.py")
+    for workflow, content in updates.items():
+        workflow.write_text(content)
 
 
 if __name__ == "__main__":

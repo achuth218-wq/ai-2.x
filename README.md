@@ -1,6 +1,6 @@
 # Kong AI Gateway 2.2+ • Deploy one service folder
 
-In **Actions → AI services → Run workflow**, choose an environment, a service folder (for example **assistant**) and **plan** or **deploy**. A deploy run builds a plan, waits for any configured environment approval and applies that same plan. LLM, MCP and A2A services are independently deployable. The same service template serves every environment. Konnect hosts the control plane and your existing data planes serve the routes.
+In **Actions**, choose **Deploy LLM service**, **Deploy MCP service**, or **Deploy A2A service** first. Then choose an environment, a subfolder from that family, and **plan** or **deploy**. Each workflow lists only its family's subfolders. A deploy run builds a plan, waits for any configured environment approval and applies that same plan. The same service template serves every environment. Konnect hosts the control plane and your existing data planes serve the routes.
 
 ![Deployment workflow](diagrams/deployment-workflow.png)
 
@@ -44,7 +44,7 @@ For the LLM model, add more entries to `targets` and set `config.balancer.algori
 
 The examples use the general `rate-limiting-advanced` policy for request quotas because it supports AI Models, MCP Servers, and AI Agents. Use `ai-rate-limiting-advanced` instead when limiting LLM token usage or cost; it can attach to AI Models, consumers, consumer groups, or globally, but not directly to MCP or A2A entities. The prompt guard uses `deny_patterns` and a `stealth` rejection response so the blocked pattern is not disclosed to clients.
 
-**Commit both the service folder and the updated workflow to main.** GitHub's native dropdown uses the choice list committed in the workflow YAML. For a manually created folder, run **python scripts/folders.py** to regenerate it. The PR check detects an outdated list. Keep the three example folders available as source templates for the onboarding helper.
+**Commit both the service folder and the updated workflow to main.** GitHub's native dropdown uses the family-specific choice list committed in each workflow YAML. For a manually created folder, run **python3 scripts/folders.py** to regenerate the matching family's list. The PR check detects outdated lists. Keep the three original example folders available as source templates for the onboarding helper.
 
 ## Configure GitHub for a target
 

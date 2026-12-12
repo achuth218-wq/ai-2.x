@@ -1,0 +1,35 @@
+name: Deploy A2A service
+run-name: Deploy ${{ inputs.service_folder }} to ${{ inputs.target }} (A2A)
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment
+        type: choice
+        required: true
+        options: [dev, qa, preprod, prod, sandbox]
+      service_folder:
+        description: A2A service folder to deploy
+        type: choice
+        required: true
+        options:
+        # BEGIN SERVICE FOLDERS
+          - helper
+          - research-agent
+        # END SERVICE FOLDERS
+      operation:
+        description: Preview or deploy
+        type: choice
+        required: true
+        options: [plan, deploy]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ai-services.yml
+    with:
+      target: ${{ inputs.target }}
+      service_folder: ${{ inputs.service_folder }}
+      operation: ${{ inputs.operation }}
+    secrets: inherit

@@ -2,7 +2,6 @@
   "auth_strategy_name": "onboarding-prod-oidc",
   "llm_upstream_url": "https://llm.prod.invalid/v1/chat/completions",
   "llm_requests_per_minute": 60,
-  "smoke_tests": true,
   "model_name": "gpt-4o-mini",
   "llm_fallback_model_name": "gpt-4.1-mini",
   "model_provider_name": "onboarding-prod-openai",

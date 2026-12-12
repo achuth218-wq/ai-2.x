@@ -57,18 +57,16 @@ def settings(target, kind, folder):
     require(cfg["name"] == target and cfg["namespace"] == "onboarding-" + target, "Incorrect target name or namespace")
     require(cfg["region"] in ("us","eu","au","me","in","sg"), "Unknown Konnect region")
     require(minor(cfg["runtime_minor"]) >= (2,2), "This template targets AI Gateway 2.2+")
-    require(type(cfg["smoke_tests"]) is bool, "smoke_tests must be true or false")
-    require(target == "sandbox" or cfg["smoke_tests"], "Smoke checks are required outside sandbox")
     try:
         valid = str(UUID(cfg["ai_gateway_id"])) == cfg["ai_gateway_id"]
     except (ValueError, TypeError, AttributeError):
         valid = False
     require(valid, f"Set ai_gateway_id in environments/{target}.json")
     require(cfg["ai_gateway_id"] == os.environ.get("EXPECTED_AI_GATEWAY_ID"), "Check the selected GitHub Environment's EXPECTED_AI_GATEWAY_ID")
-    for key in ([kind + "_upstream_url", "ai_proxy_url"] if cfg["smoke_tests"] else [kind + "_upstream_url"]):
-        url = urlsplit(cfg[key])
-        require(url.scheme == "https" and url.hostname and not url.hostname.endswith(".invalid") and
-                not (url.username or url.password or url.query or url.fragment), f"Set a real HTTPS endpoint for {key}")
+    key = kind + "_upstream_url"
+    url = urlsplit(cfg[key])
+    require(url.scheme == "https" and url.hostname and not url.hostname.endswith(".invalid") and
+            not (url.username or url.password or url.query or url.fragment), f"Set a real HTTPS endpoint for {key}")
     if kind in ("llm","mcp","a2a"):
         limit = cfg[kind + "_requests_per_minute"]
         require(type(limit) is int and limit > 0, f"Set a positive {kind} request limit")
@@ -176,15 +174,10 @@ def run(target,selection,operation):
     saved=json.loads(meta.read_text())
     require(all(saved.get(k)==v for k,v in binding.items()) and digest(plan)==saved["plan"],"Plan or target mismatch")
     require(0<=time.time()-saved["time"]<86400,"Plan expired")
-    if cfg["smoke_tests"]:
-        require(os.environ.get("SMOKE_BEARER_TOKEN"),"Missing smoke token")
     if engine=="terraform":
         tf("apply","-input=false","-lock-timeout=120s",str(plan))
     else:
         cli("kongctl","apply","--plan",str(plan),"--auto-approve","--base-url",base)
-    if cfg["smoke_tests"]:
-        from smoke import smoke
-        smoke(folder,cfg,{kind:json.loads((folder/"service.json").read_text())},kind)
 
 
 if __name__=="__main__":

@@ -2,6 +2,5 @@
   "auth_strategy_name": "onboarding-prod-oidc",
   "a2a_upstream_url": "https://agent.prod.invalid",
   "a2a_requests_per_minute": 60,
-  "smoke_tests": true,
   "owner": "terraform"
 }

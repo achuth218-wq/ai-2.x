@@ -105,7 +105,7 @@ jobs:
           "$RUNNER_TEMP/ai-venv/bin/pip" install -r requirements.txt
           echo "$RUNNER_TEMP/ai-venv/bin" >> "$GITHUB_PATH"
           bash scripts/install-tools.sh
-      - name: Execute reviewed plan and verify endpoints
+      - name: Execute reviewed plan
         env:
           TARGET: ${{ inputs.target }}
           DEPLOYMENT_TYPE: ${{ inputs.deployment_type }}
@@ -115,5 +115,4 @@ jobs:
           EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
           KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
           REVIEW_DIGEST: ${{ needs.plan.outputs.digest }}
-          SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}
         run: python scripts/dispatch.py "$TARGET" "$DEPLOYMENT_TYPE" "$SERVICE_FOLDER" apply

@@ -4,6 +4,5 @@
   "region": "us",
   "ai_gateway_id": "",
   "ai_gateway_name": "onboarding-qa-ai",
-  "ai_proxy_url": "https://ai.qa.invalid",
   "runtime_minor": "2.2"
 }

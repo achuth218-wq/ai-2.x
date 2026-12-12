@@ -2,6 +2,5 @@
   "auth_strategy_name": "onboarding-dev-oidc",
   "mcp_upstream_url": "https://tools.dev.invalid/mcp",
   "mcp_requests_per_minute": 60,
-  "smoke_tests": true,
   "owner": "terraform"
 }

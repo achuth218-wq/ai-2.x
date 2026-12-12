@@ -8,14 +8,14 @@ In **Actions → AI services → Run workflow**, choose an environment, an AI de
 
     LLM/assistant/
         manifest.yaml          # LLM endpoint, its policies, and attachment list
-        service.json           # Contract, public path and smoke request identity
+        service.json           # Contract and public path metadata
         contracts/             # OpenAPI specification
         environments/          # Per-target upstream, provider, auth, limits and owner
     MCP/tools/               # Same layout, MCP tool contract
     A2A/helper/              # Same layout, A2A Agent Card
     environments/              # Shared target gateway UUID, region, proxy origin, runtime floor
     terraform/                 # Shared provider resources and state configuration
-    scripts/                   # Onboarding, selection, plan/apply and protocol smoke client
+    scripts/                   # Onboarding, selection and plan/apply tools
     .github/workflows/ai-services.yml
 
 ## Onboard a service
@@ -38,7 +38,7 @@ These are AI Gateway entities, not hand-configured legacy plugin instances:
 | MCP | [tools](MCP/tools/manifest.yaml) and [knowledge-tools](MCP/knowledge-tools/manifest.yaml): proxy existing MCP servers with OAuth consumer identity. | Request-count limit |
 | A2A | [helper](A2A/helper/manifest.yaml) and [research-agent](A2A/research-agent/manifest.yaml): expose upstream A2A agents through stable gateway routes. | Request-count limit |
 
-Each folder is an independently deployable example with its own route, managed entity and policy names, contract, and per-environment settings. Replace the `.invalid` upstream placeholders before deploying.
+Each folder is an independently deployable example with its own route, managed entity and policy names, contract, and per-environment settings. The sandbox LLM examples use OpenAI's chat-completions endpoint with `gpt-4o-mini` and `gpt-4.1-mini`; configure valid credentials on the `onboarding-sandbox-openai` provider before sending requests. OpenAI may bill usage. Replace the remaining `.invalid` upstream placeholders before deploying MCP or A2A examples.
 
 For the LLM model, add more entries to `targets` and set `config.balancer.algorithm` to the distribution strategy you need. Every target's `provider` must reference an existing AI Model Provider. `round-robin` uses target weights for weighted distribution; use `priority` for tiered failover. The LLM sample environment files provide `model_name`, `llm_fallback_model_name`, and the shared `model_provider_name`.
 
@@ -48,11 +48,11 @@ The examples use the general `rate-limiting-advanced` policy for request quotas 
 
 ## Configure GitHub for a target
 
-1. Put your real gateway UUID, API name, region and HTTPS proxy origin in environments/<target>.json. The example sandbox references my-test. Fill in the selected folder's environments/<target>.json with real upstream URLs and the name of an existing OIDC strategy. Configure the LLM provider in that folder when applicable.
+1. Put your real gateway UUID, API name, region and runtime floor in environments/<target>.json. The example sandbox references my-test. Fill in the selected folder's environments/<target>.json with real upstream URLs and the name of an existing OIDC strategy. Configure the LLM provider in that folder when applicable.
 2. For QA, create GitHub Environments **qa-plan** and **qa**, restricted to main. Repeat for dev, preprod, prod or sandbox as needed. On both set **EXPECTED_AI_GATEWAY_ID** (variable) and **KONNECT_TOKEN** (secret). Use a read token for planning and a system account authorized to manage the selected endpoint and policies for deployment. Configure required reviewers on qa if desired.
-3. Set **SMOKE_BEARER_TOKEN** on qa for the inbound endpoint check. Sandbox can opt out via the selected folder's smoke_tests setting. For private proxy access configure a reachable Linux x64 runner via the optional repository variable AI_APPLY_RUNNERS, e.g. `{"qa":"private-qa-linux"}`. The online installers require internet access.
+3. For private proxy access configure a reachable Linux x64 runner via the optional repository variable AI_APPLY_RUNNERS, e.g. `{"qa":"private-qa-linux"}`. The online installers require internet access.
 4. For Terraform set repository variable **TF_ORGANIZATION** and set **TF_TOKEN** as a secret on both qa-plan and qa. Use separate HCP Terraform workspaces in **Local execution mode**, with state read/lock permissions on plan and write/lock on deploy. Create **kong-ai-qa-llm-claims-chat** for the new LLM/claims-chat folder. Each new folder uses kong-ai-<target>-<family>-<slug>. For compatibility the three original folders retain their former per-type workspace names (e.g. kong-ai-qa-llm for llm/assistant).
-5. Select **qa / claims-chat / deploy**. Only that folder is planned/applied; other services and their states are excluded. Review the plan, approve if required, and check the selected gateway in Konnect for the expected endpoint and policies. A failed smoke test can follow a successful configuration write.
+5. Select **qa / claims-chat / deploy**. Only that folder is planned/applied; other services and their states are excluded. Review the plan, approve if required, and check the selected gateway in Konnect for the expected endpoint and policies.
 
 ## Moving from the previous ZIP
 

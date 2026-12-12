@@ -1,11 +1,11 @@
-"""Discover service folders and synchronize family-specific Actions choice lists."""
+"""Discover service folders and synchronize the Actions choice list."""
 import argparse
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 KINDS = ("llm", "mcp", "a2a")
-WORKFLOWS = {kind: ROOT / f".github/workflows/deploy-{kind}.yml" for kind in KINDS}
+WORKFLOW = ROOT / ".github/workflows/ai-services.yml"
 
 
 def inventory():
@@ -27,29 +27,35 @@ def inventory():
     return result
 
 
-def sync(check=False):
-    services = inventory()
-    updates = {}
-    for kind, workflow in WORKFLOWS.items():
-        names = [name for name, folder in services.items() if folder.parent.name.lower() == kind]
-        if not names:
-            raise ValueError(f"No {kind.upper()} service folders found")
-        options = "".join("          - " + name + "\n" for name in names)
-        current = workflow.read_text()
-        updated, count = re.subn(
-            r"(?<=        # BEGIN SERVICE FOLDERS\n).*?(?=        # END SERVICE FOLDERS)",
-            options,
-            current,
-            flags=re.S,
+def select_service(family, name):
+    if family not in KINDS:
+        raise ValueError(f"Unknown AI deployment type: {family}")
+    folder = inventory().get(name)
+    if folder is None:
+        raise ValueError(f"Unknown service folder: {name}")
+    actual_family = folder.parent.name.lower()
+    if actual_family != family:
+        raise ValueError(
+            f"Selected folder {name!r} belongs to {actual_family.upper()}, not {family.upper()}"
         )
-        if count != 1:
-            raise ValueError(f"Missing selector markers in {workflow}")
-        if updated != current:
-            updates[workflow] = updated
-    if check and updates:
+    return folder
+
+
+def sync(check=False):
+    options = "".join("          - " + name + "\n" for name in inventory())
+    current = WORKFLOW.read_text()
+    updated, count = re.subn(
+        r"(?<=        # BEGIN SERVICE FOLDERS\n).*?(?=        # END SERVICE FOLDERS)",
+        options,
+        current,
+        flags=re.S,
+    )
+    if count != 1:
+        raise ValueError("Missing selector markers in workflow")
+    if check and updated != current:
         raise ValueError("Refresh the dropdowns: python3 scripts/folders.py")
-    for workflow, content in updates.items():
-        workflow.write_text(content)
+    if updated != current:
+        WORKFLOW.write_text(updated)
 
 
 if __name__ == "__main__":

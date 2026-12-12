@@ -1,16 +1,38 @@
-name: AI service deployment
+name: AI services
+run-name: ${{ inputs.operation }} · ${{ inputs.target }} · ${{ inputs.deployment_type }} · ${{ inputs.service_folder }}
 on:
-  workflow_call:
+  pull_request:
+    paths: ["LLM/**", "MCP/**", "A2A/**", "scripts/folders.py", "scripts/dispatch.py", "tests/**", ".github/workflows/**"]
+  workflow_dispatch:
     inputs:
       target:
-        type: string
+        description: Environment
+        type: choice
         required: true
+        options: [dev, qa, preprod, prod, sandbox]
+      deployment_type:
+        description: Type of AI deployment
+        type: choice
+        required: true
+        options: [LLM, MCP, A2A]
       service_folder:
-        type: string
+        description: Choose a folder belonging to the selected AI deployment type
+        type: choice
         required: true
+        options:
+        # BEGIN SERVICE FOLDERS
+          - assistant
+          - support-assistant
+          - knowledge-tools
+          - tools
+          - helper
+          - research-agent
+        # END SERVICE FOLDERS
       operation:
-        type: string
+        description: Preview or deploy
+        type: choice
         required: true
+        options: [plan, deploy]
 permissions:
   contents: read
 concurrency:
@@ -22,9 +44,10 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: python3 scripts/folders.py --check
+      - run: python3 -m unittest discover -s tests -p 'test_service_selection.py'
   plan:
     needs: selector-check
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     environment: ${{ format('{0}-plan', inputs.target) }}
     runs-on: ubuntu-24.04
     outputs:
@@ -46,12 +69,13 @@ jobs:
         id: review
         env:
           TARGET: ${{ inputs.target }}
+          DEPLOYMENT_TYPE: ${{ inputs.deployment_type }}
           SERVICE_FOLDER: ${{ inputs.service_folder }}
           TF_ORGANIZATION: ${{ vars.TF_ORGANIZATION }}
           TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
           EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
           KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
-        run: python scripts/dispatch.py "$TARGET" "$SERVICE_FOLDER" plan
+        run: python scripts/dispatch.py "$TARGET" "$DEPLOYMENT_TYPE" "$SERVICE_FOLDER" plan
       - if: inputs.operation == 'deploy'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -84,6 +108,7 @@ jobs:
       - name: Execute reviewed plan and verify endpoints
         env:
           TARGET: ${{ inputs.target }}
+          DEPLOYMENT_TYPE: ${{ inputs.deployment_type }}
           SERVICE_FOLDER: ${{ inputs.service_folder }}
           TF_ORGANIZATION: ${{ vars.TF_ORGANIZATION }}
           TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
@@ -91,4 +116,4 @@ jobs:
           KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
           REVIEW_DIGEST: ${{ needs.plan.outputs.digest }}
           SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}
-        run: python scripts/dispatch.py "$TARGET" "$SERVICE_FOLDER" apply
+        run: python scripts/dispatch.py "$TARGET" "$DEPLOYMENT_TYPE" "$SERVICE_FOLDER" apply

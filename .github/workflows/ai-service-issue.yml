@@ -1,0 +1,45 @@
+name: AI service issue request
+run-name: "AI deployment request #${{ github.event.issue.number }}"
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  dispatch:
+    if: ${{ contains(github.event.issue.labels.*.name, 'ai-deployment-request') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate request and extract selections
+        id: request
+        run: python3 scripts/issue_request.py "$GITHUB_EVENT_PATH"
+      - name: Start reviewed deployment workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ steps.request.outputs.target }}
+          DEPLOYMENT_TYPE: ${{ steps.request.outputs.deployment_type }}
+          SERVICE_FOLDER: ${{ steps.request.outputs.service_folder }}
+        run: |
+          gh workflow run ai-services.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            --field target="$TARGET" \
+            --field deployment_type="$DEPLOYMENT_TYPE" \
+            --field service_folder="$SERVICE_FOLDER" \
+            --field operation=deploy
+      - name: Add request status to issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          TARGET: ${{ steps.request.outputs.target }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --body "Request accepted for **$TARGET**. The AI services workflow will create a plan, then wait for approval in the target GitHub Environment before applying. Follow progress in [GitHub Actions](https://github.com/$GITHUB_REPOSITORY/actions/workflows/ai-services.yml)."

@@ -1,4 +1,4 @@
-"""Discover service folders and synchronize the Actions choice list."""
+"""Discover service folders and synchronize deployment selector lists."""
 import argparse
 from pathlib import Path
 import re
@@ -6,6 +6,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 KINDS = ("llm", "mcp", "a2a")
 WORKFLOW = ROOT / ".github/workflows/ai-services.yml"
+ISSUE_FORM = ROOT / ".github/ISSUE_TEMPLATE/ai-service-deployment.yml"
 
 
 def inventory():
@@ -43,19 +44,16 @@ def select_service(family, name):
 
 def sync(check=False):
     options = "".join("          - " + name + "\n" for name in inventory())
-    current = WORKFLOW.read_text()
-    updated, count = re.subn(
-        r"(?<=        # BEGIN SERVICE FOLDERS\n).*?(?=        # END SERVICE FOLDERS)",
-        options,
-        current,
-        flags=re.S,
-    )
-    if count != 1:
-        raise ValueError("Missing selector markers in workflow")
-    if check and updated != current:
-        raise ValueError("Refresh the dropdowns: python3 scripts/folders.py")
-    if updated != current:
-        WORKFLOW.write_text(updated)
+    pattern = r"(?<=        # BEGIN SERVICE FOLDERS\n).*?(?=        # END SERVICE FOLDERS)"
+    for selector in (WORKFLOW, ISSUE_FORM):
+        current = selector.read_text()
+        updated, count = re.subn(pattern, options, current, flags=re.S)
+        if count != 1:
+            raise ValueError(f"Missing service folder selector markers in {selector}")
+        if check and updated != current:
+            raise ValueError("Refresh deployment selectors: python3 scripts/folders.py")
+        if updated != current:
+            selector.write_text(updated)
 
 
 if __name__ == "__main__":

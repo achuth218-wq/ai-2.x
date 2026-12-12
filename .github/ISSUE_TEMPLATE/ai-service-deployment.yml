@@ -1,0 +1,68 @@
+name: AI service deployment
+description: Request an LLM, MCP, or A2A deployment to Kong Konnect
+title: "[AI deployment] "
+labels:
+  - ai-deployment-request
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit one service per request. Authorized repository collaborators can request a deployment.
+        GitHub Actions will validate the request, create a plan, then wait for approval in the target
+        GitHub Environment before applying it. Do not include credentials or secret values.
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target environment
+      description: Select the Konnect environment for this service.
+      options:
+        - sandbox
+        - dev
+        - qa
+        - preprod
+        - prod
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment_type
+    attributes:
+      label: AI deployment type
+      description: Choose one service family.
+      options:
+        - LLM
+        - MCP
+        - A2A
+    validations:
+      required: true
+  - type: dropdown
+    id: service_folder
+    attributes:
+      label: Service folder
+      description: Choose a folder belonging to the selected deployment type.
+      options:
+        # BEGIN SERVICE FOLDERS
+          - assistant
+          - support-assistant
+          - knowledge-tools
+          - tools
+          - helper
+          - research-agent
+        # END SERVICE FOLDERS
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Deployment reason
+      description: Describe the service and why it should be deployed.
+      placeholder: Explain the use case, owner, and expected outcome.
+    validations:
+      required: true
+      min_length: 10
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Deployment confirmation
+      options:
+        - label: I verified the selected environment, service folder, and upstream configuration; I understand deployment waits for environment approval.
+          required: true

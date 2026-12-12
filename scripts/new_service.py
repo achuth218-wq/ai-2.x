@@ -1,4 +1,4 @@
-"""Create a new service folder from its family's example and refresh the dropdown."""
+"""Create a new service folder from its family's example and refresh deployment selectors."""
 import argparse
 import json
 from pathlib import Path
@@ -64,7 +64,7 @@ def create(kind, slug):
             p.write_text(json.dumps(cfg,indent=2)+"\n")
         draft.rename(target)
     sync()
-    print(f"Created {kind.upper()}/{slug}. Review the service files and commit the updated workflow.")
+    print(f"Created {kind.upper()}/{slug}. Review the service files and commit the updated selectors.")
 
 
 if __name__ == "__main__":

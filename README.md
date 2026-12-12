@@ -44,15 +44,23 @@ For the LLM model, add more entries to `targets` and set `config.balancer.algori
 
 The examples use the general `rate-limiting-advanced` policy for request quotas because it supports AI Models, MCP Servers, and AI Agents. Use `ai-rate-limiting-advanced` instead when limiting LLM token usage or cost; it can attach to AI Models, consumers, consumer groups, or globally, but not directly to MCP or A2A entities. The prompt guard uses `deny_patterns` and a `stealth` rejection response so the blocked pattern is not disclosed to clients.
 
-**Commit both the service folder and the updated workflow to main.** GitHub's native dropdown uses the choice list committed in the workflow YAML. For a manually created folder, run **python3 scripts/folders.py** to regenerate the list. The PR check detects an outdated list. Keep the three original example folders available as source templates for the onboarding helper.
+**Commit both the service folder and updated deployment selectors to main.** GitHub's native dropdowns use choice lists committed in the workflow and issue form. For a manually created folder, run **python3 scripts/folders.py** to regenerate both lists. The PR check detects outdated lists. Keep the three original example folders available as source templates for the onboarding helper.
 
 ## Configure GitHub for a target
 
 1. Put your real gateway UUID, API name, region and runtime floor in environments/<target>.json. The example sandbox references my-test. Fill in the selected folder's environments/<target>.json with real upstream URLs and the name of an existing OIDC strategy. Configure the LLM provider in that folder when applicable.
-2. For QA, create GitHub Environments **qa-plan** and **qa**, restricted to main. Repeat for dev, preprod, prod or sandbox as needed. On both set **EXPECTED_AI_GATEWAY_ID** (variable) and **KONNECT_TOKEN** (secret). Use a read token for planning and a system account authorized to manage the selected endpoint and policies for deployment. Configure required reviewers on qa if desired.
+2. For QA, create GitHub Environments **qa-plan** and **qa**, restricted to main. Repeat for dev, preprod, prod or sandbox as needed. On both set **EXPECTED_AI_GATEWAY_ID** (variable) and **KONNECT_TOKEN** (secret). Use a read token for planning and a system account authorized to manage the selected endpoint and policies for deployment. Configure required reviewers on every deployment environment; the issue-based deployment waits at the apply environment for this approval.
 3. For private proxy access configure a reachable Linux x64 runner via the optional repository variable AI_APPLY_RUNNERS, e.g. `{"qa":"private-qa-linux"}`. The online installers require internet access.
 4. For Terraform set repository variable **TF_ORGANIZATION** and set **TF_TOKEN** as a secret in both **qa-plan** and **qa** GitHub Environments; the plan and deploy jobs use separate environments. Use separate HCP Terraform workspaces in **Local execution mode**, with state read/lock permissions on plan and write/lock on deploy. Create **kong-ai-qa-llm-claims-chat** for the new LLM/claims-chat folder. Each new folder uses kong-ai-<target>-<family>-<slug>. For compatibility the three original folders retain their former per-type workspace names (e.g. kong-ai-qa-llm for llm/assistant).
 5. Select **qa / claims-chat / deploy**. Only that folder is planned/applied; other services and their states are excluded. Review the plan, approve if required, and check the selected gateway in Konnect for the expected endpoint and policies.
+
+## Request deployment with a GitHub Issue Form
+
+Open **Issues → New issue → AI service deployment** and select the target environment, AI deployment type, and service folder. Create the repository label **ai-deployment-request** first so GitHub can apply it from the form. The folder choices are a static combined list; Actions validates that the folder belongs to the selected family. Only repository owners, members, and collaborators can start this automation.
+
+Submitting the form dispatches the existing **AI services** workflow in deploy mode. It first creates a plan, then waits for approval configured on the selected target GitHub Environment before applying that exact plan. After a successful apply, the AI service and its policies are managed in the selected Konnect AI Gateway. Track the run from the status comment on the issue or **Actions → AI services**.
+
+The issue form does not replace deployment credentials or remote state. Terraform-owned services still require **TF_ORGANIZATION** and **TF_TOKEN**, plus the environment's **KONNECT_TOKEN** and **EXPECTED_AI_GATEWAY_ID**. Configure required environment reviewers before enabling issue-driven deployment.
 
 ## Moving from the previous ZIP
 
@@ -64,4 +72,4 @@ Terraform 1.17.2 with kong/konnect 3.25.0 and kongctl 1.30.0 are pinned. The sam
 
 ## Subfolder selection and migration
 
-The selector displays just the subfolder name, so choose a unique name across all three families. A deployment uses a concurrency lock for the environment and selected subfolder. Different subfolders can run independently against the same gateway. Keep Kong entity names, policy names and routes distinct. The original three services retain their prior Terraform workspace names. When upgrading, move each existing services/<family>/<name> folder into its uppercase family directory at repository root, keeping its settings and secrets configuration. Run python3 scripts/folders.py and commit the generated workflow.
+The selector displays just the subfolder name, so choose a unique name across all three families. A deployment uses a concurrency lock for the environment and selected subfolder. Different subfolders can run independently against the same gateway. Keep Kong entity names, policy names and routes distinct. The original three services retain their prior Terraform workspace names. When upgrading, move each existing services/<family>/<name> folder into its uppercase family directory at repository root, keeping its settings and secrets configuration. Run python3 scripts/folders.py and commit the generated workflow and issue form.

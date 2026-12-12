@@ -15,6 +15,7 @@ from uuid import UUID
 
 import yaml
 from folders import inventory
+from policy_options import apply_policy_options
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("dev", "qa", "preprod", "prod", "sandbox")
@@ -112,7 +113,15 @@ def desired(doc, kind):
     return result
 
 
-def run(target,selection,operation):
+def run(
+    target,
+    selection,
+    operation,
+    rate_limit_mode="folder-default",
+    requests_per_minute="",
+    prompt_guard_mode="folder-default",
+    prompt_guard_phrases="",
+):
     folder = inventory()[selection]
     kind, slug = folder.parent.name.lower(), folder.name
     cfg=settings(target,kind,folder)
@@ -141,12 +150,27 @@ def run(target,selection,operation):
     require(len(doc[GROUP[kind]]) == 1, "Use one endpoint per service folder")
     require(doc["ai_gateways"] == [{"ref":"existing-ai-gateway","_external":{"id":cfg["ai_gateway_id"]}}],
             "Expected the selected external gateway")
+    apply_policy_options(
+        doc,
+        kind,
+        rate_limit_mode,
+        requests_per_minute,
+        prompt_guard_mode,
+        prompt_guard_phrases,
+    )
     payload=desired(doc,kind)
     path=ROOT/"review"/selection
     path.mkdir(parents=True,exist_ok=True)
     plan=path/"plan"
     meta=path/"metadata.json"
-    binding={"engine":engine,"gateway":observed["id"],"env":target,"folder":selection,"sha":os.environ["GITHUB_SHA"]}
+    policy_input = {
+        "rate_limit_mode": rate_limit_mode,
+        "requests_per_minute": requests_per_minute,
+        "prompt_guard_mode": prompt_guard_mode,
+        "prompt_guard_phrases": prompt_guard_phrases,
+    }
+    policy_digest = hashlib.sha256(json.dumps(policy_input, sort_keys=True).encode()).hexdigest()
+    binding={"engine":engine,"gateway":observed["id"],"env":target,"folder":selection,"sha":os.environ["GITHUB_SHA"],"policy":policy_digest}
     def digest(file):
         return hashlib.sha256(file.read_bytes()).hexdigest()
     cli_env={**os.environ,"KONGCTL_DEFAULT_KONNECT_PAT":token,"TF_VAR_token":token}

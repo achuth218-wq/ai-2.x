@@ -60,6 +60,12 @@ Open **Issues → New issue → AI service deployment** and select the target en
 
 Submitting the form dispatches the existing **AI services** workflow in deploy mode. It first creates a plan, then waits for approval configured on the selected target GitHub Environment before applying that exact plan. After a successful apply, the AI service and its policies are managed in the selected Konnect AI Gateway. Track the run from the status comment on the issue or **Actions → AI services**.
 
+The form supports request-rate-limit and AI Prompt Guard policy controls. For rate limiting, keep the service-folder default, set a custom limit from 1 to 100,000 requests per minute, or detach the policy from this service. For LLMs, keep the folder's prompt-guard default, enable or disable its attachment, and optionally replace its deny list with up to 20 literal phrases (128 characters each, case-insensitive; enter one per line). Prompt Guard cannot be enabled for MCP or A2A; incompatible choices are rejected before dispatch. Disabling a policy detaches it from the service without deleting its managed policy definition. Other policy types must be added to and validated in the service manifest.
+
+The manual workflow input accepts comma-separated phrases; prefix a JSON array with `json:` when a phrase itself contains a comma, for example `json:["private, key"]`.
+
+The provider itself is still selected by the service folder's environment configuration and must already exist in Konnect. Policy options configure the selected service; they do not create or configure OpenAI, Azure OpenAI, Bedrock, or Gemini providers.
+
 The issue form does not replace deployment credentials or remote state. Terraform-owned services still require **TF_ORGANIZATION** and **TF_TOKEN**, plus the environment's **KONNECT_TOKEN** and **EXPECTED_AI_GATEWAY_ID**. Configure required environment reviewers before enabling issue-driven deployment.
 
 ## Moving from the previous ZIP

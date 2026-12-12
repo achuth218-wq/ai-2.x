@@ -2,7 +2,7 @@ name: AI services
 run-name: ${{ inputs.operation }} · ${{ inputs.target }} · ${{ inputs.deployment_type }} · ${{ inputs.service_folder }}
 on:
   pull_request:
-    paths: ["LLM/**", "MCP/**", "A2A/**", "scripts/folders.py", "scripts/dispatch.py", "scripts/issue_request.py", "tests/**", ".github/workflows/**", ".github/ISSUE_TEMPLATE/**"]
+    paths: ["LLM/**", "MCP/**", "A2A/**", "scripts/folders.py", "scripts/dispatch.py", "scripts/issue_request.py", "scripts/policy_options.py", "scripts/service.py", "tests/**", ".github/workflows/**", ".github/ISSUE_TEMPLATE/**"]
   workflow_dispatch:
     inputs:
       target:
@@ -33,6 +33,26 @@ on:
         type: choice
         required: true
         options: [plan, deploy]
+      rate_limit_mode:
+        description: Request rate-limit policy
+        type: choice
+        required: true
+        default: folder-default
+        options: [folder-default, custom, disabled]
+      requests_per_minute:
+        description: Required when rate_limit_mode is custom (1-100000)
+        type: string
+        required: false
+      prompt_guard_mode:
+        description: Prompt guard policy; enabled is supported for LLM only
+        type: choice
+        required: true
+        default: folder-default
+        options: [folder-default, enabled, disabled]
+      prompt_guard_phrases:
+        description: 'Optional comma-separated literal phrases; use json:["phrase, with comma"] to include commas'
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -75,6 +95,10 @@ jobs:
           TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
           EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
           KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
+          RATE_LIMIT_MODE: ${{ inputs.rate_limit_mode || 'folder-default' }}
+          REQUESTS_PER_MINUTE: ${{ inputs.requests_per_minute }}
+          PROMPT_GUARD_MODE: ${{ inputs.prompt_guard_mode || 'folder-default' }}
+          PROMPT_GUARD_PHRASES: ${{ inputs.prompt_guard_phrases }}
         run: python scripts/dispatch.py "$TARGET" "$DEPLOYMENT_TYPE" "$SERVICE_FOLDER" plan
       - if: inputs.operation == 'deploy'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -114,5 +138,9 @@ jobs:
           TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
           EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
           KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
+          RATE_LIMIT_MODE: ${{ inputs.rate_limit_mode || 'folder-default' }}
+          REQUESTS_PER_MINUTE: ${{ inputs.requests_per_minute }}
+          PROMPT_GUARD_MODE: ${{ inputs.prompt_guard_mode || 'folder-default' }}
+          PROMPT_GUARD_PHRASES: ${{ inputs.prompt_guard_phrases }}
           REVIEW_DIGEST: ${{ needs.plan.outputs.digest }}
         run: python scripts/dispatch.py "$TARGET" "$DEPLOYMENT_TYPE" "$SERVICE_FOLDER" apply

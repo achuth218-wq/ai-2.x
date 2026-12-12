@@ -19,7 +19,15 @@ def execute(target, family, selection, operation):
         require(review_digest() == os.environ.get("REVIEW_DIGEST"), "Metadata differs from the planning job")
     for kind in kinds:
         print(f"{operation}: {target}/{family.upper()}/{kind}",flush=True)
-        run(target,kind,operation)
+        run(
+            target,
+            kind,
+            operation,
+            os.environ.get("RATE_LIMIT_MODE", "folder-default"),
+            os.environ.get("REQUESTS_PER_MINUTE", ""),
+            os.environ.get("PROMPT_GUARD_MODE", "folder-default"),
+            os.environ.get("PROMPT_GUARD_PHRASES", ""),
+        )
     if operation == "plan":
         with open(os.environ["GITHUB_OUTPUT"],"a") as f:
             print("digest="+review_digest(), file=f)

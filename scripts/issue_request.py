@@ -6,13 +6,24 @@ from pathlib import Path
 import re
 
 from folders import select_service
+from policy_options import validate_policy_options
 
 REQUEST_LABEL = "ai-deployment-request"
 AUTHORIZED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 TARGETS = {"sandbox", "dev", "qa", "preprod", "prod"}
 FAMILIES = {"LLM": "llm", "MCP": "mcp", "A2A": "a2a"}
+RATE_LIMIT_CHOICES = {
+    "Use service-folder default": "folder-default",
+    "Customize requests per minute": "custom",
+    "Disable request limit": "disabled",
+}
+PROMPT_GUARD_CHOICES = {
+    "Use service-folder default": "folder-default",
+    "Enable prompt guard": "enabled",
+    "Disable prompt guard": "disabled",
+}
 CONFIRMATION = (
-    "I verified the selected environment, service folder, and upstream configuration; "
+    "I verified the selected environment, service folder, policies, and upstream configuration; "
     "I understand deployment waits for environment approval."
 )
 
@@ -39,6 +50,25 @@ def answer(sections, heading):
     return values[0]
 
 
+def optional_answer(sections, heading):
+    values = [
+        line.strip()
+        for line in sections.get(heading, "").splitlines()
+        if line.strip()
+    ]
+    require(len(values) <= 1, f"Expected one value for {heading}")
+    return values[0] if values else ""
+
+
+def prompt_phrases(sections):
+    phrases = [
+        line.strip()
+        for line in sections.get("Prompt guard phrases", "").splitlines()
+        if line.strip()
+    ]
+    return "json:" + json.dumps(phrases, separators=(",", ":")) if phrases else ""
+
+
 def parse_request(event):
     issue = event.get("issue")
     require(isinstance(issue, dict), "GitHub event does not contain an issue")
@@ -57,6 +87,12 @@ def parse_request(event):
     target = answer(sections, "Target environment")
     family = answer(sections, "AI deployment type")
     folder = answer(sections, "Service folder")
+    rate_limit_choice = answer(sections, "Request rate-limit policy")
+    prompt_guard_choice = answer(sections, "Prompt guard policy")
+    require(rate_limit_choice in RATE_LIMIT_CHOICES, "Select a valid request rate-limit option")
+    require(prompt_guard_choice in PROMPT_GUARD_CHOICES, "Select a valid prompt guard option")
+    requests_per_minute = optional_answer(sections, "Requests per minute")
+    deny_phrases = prompt_phrases(sections)
     require(
         len(sections.get("Deployment reason", "").strip()) >= 10,
         "Provide a deployment reason of at least 10 characters",
@@ -69,11 +105,24 @@ def parse_request(event):
     require(target in TARGETS, f"Unsupported target environment: {target}")
     require(family in FAMILIES, f"Unsupported AI deployment type: {family}")
     select_service(FAMILIES[family], folder)
+    rate_limit_mode = RATE_LIMIT_CHOICES[rate_limit_choice]
+    prompt_guard_mode = PROMPT_GUARD_CHOICES[prompt_guard_choice]
+    validate_policy_options(
+        FAMILIES[family],
+        rate_limit_mode,
+        requests_per_minute,
+        prompt_guard_mode,
+        deny_phrases,
+    )
 
     return {
         "target": target,
         "deployment_type": family,
         "service_folder": folder,
+        "rate_limit_mode": rate_limit_mode,
+        "requests_per_minute": requests_per_minute,
+        "prompt_guard_mode": prompt_guard_mode,
+        "prompt_guard_phrases": deny_phrases,
     }
 
 

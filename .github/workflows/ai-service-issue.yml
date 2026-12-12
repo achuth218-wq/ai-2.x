@@ -26,6 +26,10 @@ jobs:
           TARGET: ${{ steps.request.outputs.target }}
           DEPLOYMENT_TYPE: ${{ steps.request.outputs.deployment_type }}
           SERVICE_FOLDER: ${{ steps.request.outputs.service_folder }}
+          RATE_LIMIT_MODE: ${{ steps.request.outputs.rate_limit_mode }}
+          REQUESTS_PER_MINUTE: ${{ steps.request.outputs.requests_per_minute }}
+          PROMPT_GUARD_MODE: ${{ steps.request.outputs.prompt_guard_mode }}
+          PROMPT_GUARD_PHRASES: ${{ steps.request.outputs.prompt_guard_phrases }}
         run: |
           gh workflow run ai-services.yml \
             --repo "$GITHUB_REPOSITORY" \
@@ -33,6 +37,10 @@ jobs:
             --field target="$TARGET" \
             --field deployment_type="$DEPLOYMENT_TYPE" \
             --field service_folder="$SERVICE_FOLDER" \
+            --field rate_limit_mode="$RATE_LIMIT_MODE" \
+            --field requests_per_minute="$REQUESTS_PER_MINUTE" \
+            --field prompt_guard_mode="$PROMPT_GUARD_MODE" \
+            --field prompt_guard_phrases="$PROMPT_GUARD_PHRASES" \
             --field operation=deploy
       - name: Add request status to issue
         env:

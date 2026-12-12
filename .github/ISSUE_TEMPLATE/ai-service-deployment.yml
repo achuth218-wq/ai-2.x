@@ -9,7 +9,8 @@ body:
       value: |
         Submit one service per request. Authorized repository collaborators can request a deployment.
         GitHub Actions will validate the request, create a plan, then wait for approval in the target
-        GitHub Environment before applying it. Do not include credentials or secret values.
+        GitHub Environment before applying it. The provider comes from the selected service folder and
+        environment. Do not include credentials or secret values.
   - type: dropdown
     id: target
     attributes:
@@ -50,6 +51,42 @@ body:
         # END SERVICE FOLDERS
     validations:
       required: true
+  - type: dropdown
+    id: rate_limit_mode
+    attributes:
+      label: Request rate-limit policy
+      description: Keep the folder default, customize its requests-per-minute limit, or detach it from this service.
+      options:
+        - Use service-folder default
+        - Customize requests per minute
+        - Disable request limit
+    validations:
+      required: true
+  - type: input
+    id: requests_per_minute
+    attributes:
+      label: Requests per minute
+      description: Required only when customizing the rate limit. Allowed range is 1–100000; leave blank otherwise.
+      placeholder: "60"
+  - type: dropdown
+    id: prompt_guard_mode
+    attributes:
+      label: Prompt guard policy
+      description: LLM services only. Other service families must keep the folder default or disable it.
+      options:
+        - Use service-folder default
+        - Enable prompt guard
+        - Disable prompt guard
+    validations:
+      required: true
+  - type: textarea
+    id: prompt_guard_phrases
+    attributes:
+      label: Prompt guard phrases
+      description: Optional. For an attached LLM prompt guard, provide literal phrases (not regex), one per line. Matching is case-insensitive.
+      placeholder: |
+        private key
+        internal-only
   - type: textarea
     id: reason
     attributes:
@@ -64,5 +101,5 @@ body:
     attributes:
       label: Deployment confirmation
       options:
-        - label: I verified the selected environment, service folder, and upstream configuration; I understand deployment waits for environment approval.
+        - label: I verified the selected environment, service folder, policies, and upstream configuration; I understand deployment waits for environment approval.
           required: true

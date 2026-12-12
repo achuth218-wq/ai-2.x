@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1080" viewBox="0 0 1440 1080" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1480" viewBox="0 0 1440 1480" role="img" aria-labelledby="title description">
   <title id="title">GitHub AI service deployment issue form mockup</title>
   <desc id="description">A colorful GitHub-style issue form for requesting an LLM, MCP, or A2A deployment.</desc>
   <defs>
@@ -26,7 +26,7 @@
     </style>
   </defs>
 
-  <rect width="1440" height="1080" fill="#f3f6fa"/>
+  <rect width="1440" height="1480" fill="#f3f6fa"/>
   <rect width="1440" height="76" fill="url(#header)"/>
   <rect y="72" width="1440" height="4" fill="url(#accent)"/>
 
@@ -65,7 +65,7 @@
   <circle cx="1102" cy="264" r="4" fill="#20a464"/>
   <text x="1114" y="268" class="sans" font-size="11" font-weight="700" fill="#23834f">REVIEWED DEPLOY</text>
 
-  <rect x="190" y="330" width="1060" height="686" rx="14" fill="#fff" stroke="#dce2eb" filter="url(#shadow)"/>
+  <rect x="190" y="330" width="1060" height="1098" rx="14" fill="#fff" stroke="#dce2eb" filter="url(#shadow)"/>
   <text x="224" y="371" class="sans" font-size="18" font-weight="740" fill="#252b3a">AI service deployment request</text>
   <text x="224" y="394" class="sans" font-size="12" fill="#758093">Required fields are marked with an asterisk.</text>
   <rect x="224" y="411" width="990" height="1" fill="#edf0f4"/>
@@ -113,17 +113,39 @@
   <text x="758" y="836" class="sans" font-size="12" font-weight="700" fill="#3f7024">LLM / assistant</text>
   <text x="758" y="852" class="sans" font-size="11" fill="#657b53">Selected folder matches the family.</text>
 
-  <text x="224" y="905" class="sans label">Deployment reason <tspan class="required">*</tspan></text>
-  <rect x="224" y="917" width="990" height="55" rx="8" fill="#fff" stroke="#cbd3df"/>
-  <text x="242" y="941" class="sans" font-size="13" fill="#485266">Deploy the sandbox support assistant for onboarding tests.</text>
-  <text x="242" y="959" class="sans" font-size="11" fill="#9aa2b1">Describe the use case, owner, and expected outcome.</text>
+  <text x="224" y="905" class="sans label">Request rate-limit policy <tspan class="required">*</tspan></text>
+  <text x="224" y="925" class="sans helper">Keep the folder default, customize, or detach this policy.</text>
+  <rect x="224" y="937" width="470" height="46" rx="8" fill="#fff" stroke="#cbd3df"/>
+  <text x="242" y="965" class="sans field">Customize requests per minute</text>
+  <path d="m665 956 7 7 7-7" fill="none" stroke="#758093" stroke-width="1.8"/>
+  <text x="710" y="905" class="sans label">Requests per minute</text>
+  <text x="710" y="925" class="sans helper">Whole number from 1 to 100,000.</text>
+  <rect x="710" y="937" width="504" height="46" rx="8" fill="#f1ffe2" stroke="#c8eba0"/>
+  <text x="729" y="965" class="sans field">60</text>
 
-  <rect x="224" y="987" width="17" height="17" rx="4" fill="#2da44e"/>
-  <path d="m228 995 3 3 6-7" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="253" y="1000" class="sans" font-size="12" font-weight="650" fill="#424b5d">I verified the configuration and understand deployment waits for environment approval.</text>
-  <rect x="1045" y="1030" width="169" height="43" rx="9" fill="#218b45"/>
-  <text x="1071" y="1057" class="sans" font-size="13" font-weight="750" fill="#fff">Submit new issue</text>
-  <path d="M1214 1030h15v43h-15z" fill="#1b783c"/>
-  <path d="m1220 1048 5 5-5 5" fill="none" stroke="#fff" stroke-width="1.6"/>
-  <text x="224" y="1057" class="sans" font-size="11" fill="#8590a1">On submit: validate → plan → environment approval → apply to Konnect</text>
+  <text x="224" y="1024" class="sans label">Prompt guard policy <tspan class="required">*</tspan></text>
+  <text x="224" y="1044" class="sans helper">Available only for LLM services.</text>
+  <rect x="224" y="1056" width="470" height="46" rx="8" fill="#fff" stroke="#cbd3df"/>
+  <text x="242" y="1084" class="sans field">Enable prompt guard</text>
+  <path d="m665 1075 7 7 7-7" fill="none" stroke="#758093" stroke-width="1.8"/>
+  <text x="710" y="1024" class="sans label">Prompt guard phrases</text>
+  <text x="710" y="1044" class="sans helper">Optional literal phrases, one per line; case-insensitive.</text>
+  <rect x="710" y="1056" width="504" height="76" rx="8" fill="#fff" stroke="#cbd3df"/>
+  <text x="728" y="1081" class="sans field">private key</text>
+  <text x="728" y="1105" class="sans field">internal-only</text>
+
+  <text x="224" y="1172" class="sans label">Deployment reason <tspan class="required">*</tspan></text>
+  <rect x="224" y="1184" width="990" height="55" rx="8" fill="#fff" stroke="#cbd3df"/>
+  <text x="242" y="1208" class="sans" font-size="13" fill="#485266">Deploy the sandbox support assistant for onboarding tests.</text>
+  <text x="242" y="1226" class="sans" font-size="11" fill="#9aa2b1">Describe the use case, owner, and expected outcome.</text>
+
+  <rect x="224" y="1260" width="17" height="17" rx="4" fill="#2da44e"/>
+  <path d="m228 1268 3 3 6-7" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="253" y="1273" class="sans" font-size="12" font-weight="650" fill="#424b5d">I verified the selected environment, service folder, policies, and upstream configuration;</text>
+  <text x="253" y="1291" class="sans" font-size="12" font-weight="650" fill="#424b5d">I understand deployment waits for environment approval.</text>
+  <rect x="1045" y="1350" width="169" height="43" rx="9" fill="#218b45"/>
+  <text x="1071" y="1377" class="sans" font-size="13" font-weight="750" fill="#fff">Submit new issue</text>
+  <path d="M1214 1350h15v43h-15z" fill="#1b783c"/>
+  <path d="m1220 1368 5 5-5 5" fill="none" stroke="#fff" stroke-width="1.6"/>
+  <text x="224" y="1377" class="sans" font-size="11" fill="#8590a1">On submit: validate → plan → environment approval → apply to Konnect</text>
 </svg>

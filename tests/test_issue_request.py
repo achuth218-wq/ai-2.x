@@ -28,13 +28,25 @@ LLM
 
 assistant
 
+### Request rate-limit policy
+
+Use service-folder default
+
+### Requests per minute
+
+### Prompt guard policy
+
+Use service-folder default
+
+### Prompt guard phrases
+
 ### Deployment reason
 
 Test a sandbox assistant.
 
 ### Deployment confirmation
 
-- [x] I verified the selected environment, service folder, and upstream configuration; I understand deployment waits for environment approval.
+- [x] I verified the selected environment, service folder, policies, and upstream configuration; I understand deployment waits for environment approval.
 """
 
 
@@ -46,6 +58,10 @@ class IssueRequestTests(unittest.TestCase):
                 "target": "sandbox",
                 "deployment_type": "LLM",
                 "service_folder": "assistant",
+                "rate_limit_mode": "folder-default",
+                "requests_per_minute": "",
+                "prompt_guard_mode": "folder-default",
+                "prompt_guard_phrases": "",
             },
         )
 
@@ -70,6 +86,43 @@ class IssueRequestTests(unittest.TestCase):
     def test_requires_confirmation(self):
         body = VALID_BODY.replace("- [x]", "- [ ]")
         with self.assertRaisesRegex(ValueError, "Confirm the deployment checklist"):
+            parse_request(event(body))
+
+    def test_parses_custom_policy_settings(self):
+        body = VALID_BODY.replace(
+            "### Request rate-limit policy\n\nUse service-folder default",
+            "### Request rate-limit policy\n\nCustomize requests per minute",
+        ).replace(
+            "### Requests per minute\n\n### Prompt guard policy",
+            "### Requests per minute\n\n120\n\n### Prompt guard policy",
+        ).replace(
+            "### Prompt guard phrases\n\n### Deployment reason",
+            "### Prompt guard phrases\n\nprivate key\ninternal-only\n\n### Deployment reason",
+        )
+        request = parse_request(event(body))
+        self.assertEqual(request["rate_limit_mode"], "custom")
+        self.assertEqual(request["requests_per_minute"], "120")
+        self.assertEqual(
+            request["prompt_guard_phrases"],
+            'json:["private key","internal-only"]',
+        )
+
+    def test_preserves_commas_in_literal_prompt_phrases(self):
+        body = VALID_BODY.replace(
+            "### Prompt guard phrases\n\n### Deployment reason",
+            "### Prompt guard phrases\n\nprivate, key\n\n### Deployment reason",
+        )
+        request = parse_request(event(body))
+        self.assertEqual(request["prompt_guard_phrases"], 'json:["private, key"]')
+
+    def test_rejects_prompt_guard_for_mcp(self):
+        body = VALID_BODY.replace("assistant\n\n### Request rate-limit policy", "tools\n\n### Request rate-limit policy")
+        body = body.replace("LLM\n\n### Service folder", "MCP\n\n### Service folder")
+        body = body.replace(
+            "### Prompt guard policy\n\nUse service-folder default",
+            "### Prompt guard policy\n\nEnable prompt guard",
+        )
+        with self.assertRaisesRegex(ValueError, "only be enabled for an LLM"):
             parse_request(event(body))
 
 

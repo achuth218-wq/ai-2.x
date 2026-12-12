@@ -4,6 +4,7 @@
   "llm_requests_per_minute": 60,
   "smoke_tests": false,
   "model_name": "mock-chat",
+  "llm_fallback_model_name": "mock-chat-fallback",
   "model_provider_name": "onboarding-sandbox-openai",
   "owner": "terraform"
 }

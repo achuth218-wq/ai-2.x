@@ -26,7 +26,23 @@ From the repository root, install the dependencies in requirements.txt. Run the 
     python scripts/new_service.py mcp inventory-tools
     python scripts/new_service.py a2a billing-agent
 
-Each command makes a folder from the matching example, creates distinct Kong resource and policy names and route, and updates the workflow choice list. Edit the new folder's manifest, contract, service.json and target environments. Upstream URLs begin as .invalid placeholders. Keep the public path in service.json aligned with the manifest. Configure the actual model/provider for an LLM, tool list for MCP or Agent Card for A2A. For additional policy requirements, define the policy under ai_gateway_policies in this folder's manifest and attach its !ref under the endpoint's policies list. The LLM example combines a request limit with a prompt guard. Each entity supports one attachment per policy type. Avoid reusing managed policy names or route selectors across folders.
+Each command makes a folder from the matching example, creates distinct Kong resource and policy names and route, and updates the workflow choice list. Edit the new folder's manifest, contract, service.json and target environments. Upstream URLs begin as .invalid placeholders. Keep the public path in service.json aligned with the manifest. Configure the actual model/provider for an LLM, tool list for MCP or Agent Card for A2A. For additional policy requirements, define the policy under ai_gateway_policies in this folder's manifest and attach its !ref under the endpoint's policies list. The LLM example combines request limiting, a prompt guard, and two weighted model targets. Each entity supports one attachment per policy type. Avoid reusing managed policy names or route selectors across folders.
+
+## Kong AI Gateway 2.2 examples
+
+These are AI Gateway entities, not hand-configured legacy plugin instances:
+
+| Sample | Configuration | Policies |
+| --- | --- | --- |
+| LLM | [assistant](LLM/assistant/manifest.yaml) and [support-assistant](LLM/support-assistant/manifest.yaml): two OpenAI targets behind one model, weighted 80/20 with round-robin balancing. Both targets reference the existing provider named in the environment file. | Request-count limit and prompt deny-list guard |
+| MCP | [tools](MCP/tools/manifest.yaml) and [knowledge-tools](MCP/knowledge-tools/manifest.yaml): proxy existing MCP servers with OAuth consumer identity. | Request-count limit |
+| A2A | [helper](A2A/helper/manifest.yaml) and [research-agent](A2A/research-agent/manifest.yaml): expose upstream A2A agents through stable gateway routes. | Request-count limit |
+
+Each folder is an independently deployable example with its own route, managed entity and policy names, contract, and per-environment settings. Replace the `.invalid` upstream placeholders before deploying.
+
+For the LLM model, add more entries to `targets` and set `config.balancer.algorithm` to the distribution strategy you need. Every target's `provider` must reference an existing AI Model Provider. `round-robin` uses target weights for weighted distribution; use `priority` for tiered failover. The LLM sample environment files provide `model_name`, `llm_fallback_model_name`, and the shared `model_provider_name`.
+
+The examples use the general `rate-limiting-advanced` policy for request quotas because it supports AI Models, MCP Servers, and AI Agents. Use `ai-rate-limiting-advanced` instead when limiting LLM token usage or cost; it can attach to AI Models, consumers, consumer groups, or globally, but not directly to MCP or A2A entities. The prompt guard uses `deny_patterns` and a `stealth` rejection response so the blocked pattern is not disclosed to clients.
 
 **Commit both the service folder and the updated workflow to main.** GitHub's native dropdown uses the choice list committed in the workflow YAML. For a manually created folder, run **python scripts/folders.py** to regenerate it. The PR check detects an outdated list. Keep the three example folders available as source templates for the onboarding helper.
 
@@ -44,7 +60,7 @@ Preserve your real configuration values before copying. Transfer gateway-wide fi
 
 Terraform 1.17.2 with kong/konnect 3.25.0 and kongctl 1.30.0 are pinned. The sample Terraform adapter supports OpenAI-compatible models, MCP passthrough listeners and A2A agents. Review custom manifest fields against the adapter before extending the schema. Never put provider secrets in service folders or plan artifacts.
 
-[Kong AI Policies](https://developer.konghq.com/ai-gateway/entities/ai-policy/) · [Kong policy attachment example](https://developer.konghq.com/ai-gateway/rate-limit-a2a-traffic/) · [Kong Terraform provider](https://github.com/Kong/terraform-provider-konnect/tree/v3.25.0/docs/resources)
+[AI Models and targets](https://developer.konghq.com/ai-gateway/entities/ai-model/) · [AI Gateway load balancing](https://developer.konghq.com/ai-gateway/load-balancing/) · [Rate Limiting Advanced policy](https://developer.konghq.com/ai-gateway/policies/rate-limiting-advanced/) · [AI Prompt Guard policy](https://developer.konghq.com/ai-gateway/policies/ai-prompt-guard/) · [AI Agents](https://developer.konghq.com/ai-gateway/entities/ai-agent/) · [AI MCP Servers](https://developer.konghq.com/ai-gateway/entities/ai-mcp-server/) · [Kong Terraform provider](https://github.com/Kong/terraform-provider-konnect/tree/v3.25.0/docs/resources)
 
 ## Subfolder selection and migration
 

@@ -1,0 +1,5 @@
+{
+  "name": "research-agent",
+  "contract": "contracts/agent-card.json",
+  "path": "/agents/research-agent"
+}

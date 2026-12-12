@@ -1,0 +1,51 @@
+_defaults:
+  kongctl:
+    namespace: !env 'NAMESPACE'
+ai_gateways:
+- ref: existing-ai-gateway
+  _external:
+    id: !env 'AI_GATEWAY_ID'
+ai_gateway_policies:
+- ref: onboarding-a2a-research-agent-p1
+  ai_gateway: existing-ai-gateway
+  name: onboarding-a2a-research-agent-p1
+  display_name: research-agent rate-limiting-advanced
+  type: rate-limiting-advanced
+  config:
+    limit:
+    - !env 'A2A_REQUESTS_PER_MINUTE'
+    window_size:
+    - 60
+    window_type: sliding
+    identifier: consumer
+    missing_identifier_behavior: ip
+    strategy: local
+    sync_rate: -1
+    namespace: onboarding-a2a-research-agent-p1
+ai_gateway_agents:
+- ref: onboarding-a2a-research-agent
+  ai_gateway: existing-ai-gateway
+  name: onboarding-a2a-research-agent
+  display_name: research-agent
+  enabled: true
+  labels:
+    environment: !env 'NAME'
+    application: onboarding
+  access:
+    auth_strategies:
+    - !env 'AUTH_STRATEGY_NAME'
+  type: a2a
+  config:
+    url: !env 'A2A_UPSTREAM_URL'
+    route:
+      paths:
+      - /agents/research-agent
+      protocols:
+      - https
+      strip_path: true
+      preserve_host: false
+    logging:
+      payloads: false
+    max_request_body_size: 1048576
+  policies:
+  - !ref 'onboarding-a2a-research-agent-p1#name'

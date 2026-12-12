@@ -4,6 +4,7 @@
   "llm_requests_per_minute": 60,
   "smoke_tests": true,
   "model_name": "gpt-4o-mini",
+  "llm_fallback_model_name": "gpt-4.1-mini",
   "model_provider_name": "onboarding-qa-openai",
   "owner": "terraform"
 }

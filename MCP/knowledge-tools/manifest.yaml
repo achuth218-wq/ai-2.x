@@ -1,0 +1,53 @@
+_defaults:
+  kongctl:
+    namespace: !env 'NAMESPACE'
+ai_gateways:
+- ref: existing-ai-gateway
+  _external:
+    id: !env 'AI_GATEWAY_ID'
+ai_gateway_policies:
+- ref: onboarding-mcp-knowledge-tools-p1
+  ai_gateway: existing-ai-gateway
+  name: onboarding-mcp-knowledge-tools-p1
+  display_name: knowledge-tools rate-limiting-advanced
+  type: rate-limiting-advanced
+  config:
+    limit:
+    - !env 'MCP_REQUESTS_PER_MINUTE'
+    window_size:
+    - 60
+    window_type: sliding
+    identifier: consumer
+    missing_identifier_behavior: ip
+    strategy: local
+    sync_rate: -1
+    namespace: onboarding-mcp-knowledge-tools-p1
+ai_gateway_mcp_servers:
+- ref: onboarding-mcp-knowledge-tools
+  ai_gateway: existing-ai-gateway
+  name: onboarding-mcp-knowledge-tools
+  display_name: knowledge-tools
+  enabled: true
+  labels:
+    environment: !env 'NAME'
+    application: onboarding
+  access:
+    auth_strategies:
+    - !env 'AUTH_STRATEGY_NAME'
+    acl_attribute_type: oauth_access_token
+    access_token_claim_field: .scope
+  type: passthrough-listener
+  config:
+    url: !env 'MCP_UPSTREAM_URL'
+    route:
+      paths:
+      - /mcp/knowledge-tools
+      protocols:
+      - https
+      strip_path: true
+      preserve_host: false
+    logging:
+      payloads: false
+    max_request_body_size: 1048576
+  policies:
+  - !ref 'onboarding-mcp-knowledge-tools-p1#name'

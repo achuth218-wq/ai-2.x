@@ -1,0 +1,7 @@
+{
+  "auth_strategy_name": "onboarding-sandbox-oidc",
+  "a2a_upstream_url": "https://research-agent.sandbox.invalid",
+  "a2a_requests_per_minute": 60,
+  "smoke_tests": false,
+  "owner": "terraform"
+}

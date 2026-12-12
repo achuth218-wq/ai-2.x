@@ -17,8 +17,11 @@ on:
         options:
         # BEGIN SERVICE FOLDERS
           - assistant
+          - support-assistant
+          - knowledge-tools
           - tools
           - helper
+          - research-agent
         # END SERVICE FOLDERS
       operation:
         description: Preview or deploy

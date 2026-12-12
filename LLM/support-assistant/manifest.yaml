@@ -1,0 +1,88 @@
+_defaults:
+  kongctl:
+    namespace: !env 'NAMESPACE'
+ai_gateways:
+- ref: existing-ai-gateway
+  _external:
+    id: !env 'AI_GATEWAY_ID'
+ai_gateway_policies:
+- ref: onboarding-llm-support-assistant-p1
+  ai_gateway: existing-ai-gateway
+  name: onboarding-llm-support-assistant-p1
+  display_name: support-assistant rate-limiting-advanced
+  type: rate-limiting-advanced
+  config:
+    limit:
+    - !env 'LLM_REQUESTS_PER_MINUTE'
+    window_size:
+    - 60
+    window_type: sliding
+    identifier: consumer
+    missing_identifier_behavior: ip
+    strategy: local
+    sync_rate: -1
+    namespace: onboarding-llm-support-assistant-p1
+- ref: onboarding-llm-support-assistant-p2
+  ai_gateway: existing-ai-gateway
+  name: onboarding-llm-support-assistant-p2
+  display_name: support-assistant ai-prompt-guard
+  type: ai-prompt-guard
+  config:
+    deny_patterns:
+    - (?i)BLOCK_ME_TEST
+    rejection_mode: stealth
+    continue_on_detection: false
+ai_gateway_models:
+- ref: onboarding-llm-support-assistant
+  ai_gateway: existing-ai-gateway
+  name: onboarding-llm-support-assistant
+  display_name: support-assistant
+  enabled: true
+  labels:
+    environment: !env 'NAME'
+    application: onboarding
+  access:
+    auth_strategies:
+    - !env 'AUTH_STRATEGY_NAME'
+  type: model
+  formats:
+  - type: openai
+  capabilities:
+  - generate
+  config:
+    route:
+      paths:
+      - /llm/support-assistant
+      protocols:
+      - https
+      strip_path: true
+      preserve_host: false
+      model:
+        body_param: model
+        values:
+        - support-assistant
+    logging:
+      payloads: false
+    max_request_body_size: 1048576
+    balancer:
+      algorithm: round-robin
+  targets:
+  - name: !env 'MODEL_NAME'
+    provider: !env 'MODEL_PROVIDER_NAME'
+    weight: 80
+    allow_auth_override: false
+    config:
+      type: openai
+      upstream_url: !env 'LLM_UPSTREAM_URL'
+      max_tokens: 128
+  - name: !env 'LLM_FALLBACK_MODEL_NAME'
+    provider: !env 'MODEL_PROVIDER_NAME'
+    weight: 20
+    allow_auth_override: false
+    config:
+      type: openai
+      upstream_url: !env 'LLM_UPSTREAM_URL'
+      max_tokens: 128
+  policies:
+  - !ref 'onboarding-llm-support-assistant-p1#name'
+  - !ref 'onboarding-llm-support-assistant-p2#name'

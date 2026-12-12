@@ -16,6 +16,9 @@ ai_gateway_policies:
     - !env LLM_REQUESTS_PER_MINUTE
     window_size:
     - 60
+    window_type: sliding
+    identifier: consumer
+    missing_identifier_behavior: ip
     strategy: local
     sync_rate: -1
     namespace: onboarding-llm-rate-limit
@@ -25,8 +28,10 @@ ai_gateway_policies:
   display_name: Assistant prompt deny list
   type: ai-prompt-guard
   config:
-    deny:
-    - BLOCK_ME_TEST
+    deny_patterns:
+    - (?i)BLOCK_ME_TEST
+    rejection_mode: stealth
+    continue_on_detection: false
 ai_gateway_models:
 - ref: onboarding-assistant
   ai_gateway: existing-ai-gateway
@@ -59,9 +64,20 @@ ai_gateway_models:
     logging:
       payloads: false
     max_request_body_size: 1048576
+    balancer:
+      algorithm: round-robin
   targets:
   - name: !env 'MODEL_NAME'
     provider: !env 'MODEL_PROVIDER_NAME'
+    weight: 80
+    allow_auth_override: false
+    config:
+      type: openai
+      upstream_url: !env 'LLM_UPSTREAM_URL'
+      max_tokens: 128
+  - name: !env 'LLM_FALLBACK_MODEL_NAME'
+    provider: !env 'MODEL_PROVIDER_NAME'
+    weight: 20
     allow_auth_override: false
     config:
       type: openai

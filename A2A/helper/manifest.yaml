@@ -16,6 +16,9 @@ ai_gateway_policies:
     - !env A2A_REQUESTS_PER_MINUTE
     window_size:
     - 60
+    window_type: sliding
+    identifier: consumer
+    missing_identifier_behavior: ip
     strategy: local
     sync_rate: -1
     namespace: onboarding-a2a-rate-limit

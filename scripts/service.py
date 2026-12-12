@@ -118,6 +118,15 @@ def run(target,selection,operation):
     cfg=settings(target,kind,folder)
     engine=cfg["owner"]
     require(engine in ("terraform","kongctl"), "Invalid configured owner")
+    org = ""
+    if engine == "terraform":
+        org = os.environ.get("TF_ORGANIZATION", "")
+        missing = []
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", org):
+            missing.append("TF_ORGANIZATION GitHub Actions repository variable")
+        if not os.environ.get("TF_TOKEN_app_terraform_io"):
+            missing.append(f"TF_TOKEN secret in both {target}-plan and {target} GitHub Environments")
+        require(not missing, "Missing HCP Terraform configuration: " + "; ".join(missing))
     token=os.environ["KONNECT_TOKEN"]
     require(token,"KONNECT_TOKEN is empty")
     base="https://"+cfg["region"]+".api.konghq.com"
@@ -146,8 +155,6 @@ def run(target,selection,operation):
     def tf(*args):
         cli("terraform",*args,cwd=ROOT/"terraform")
     if engine=="terraform":
-        org=os.environ.get("TF_ORGANIZATION","")
-        require(bool(re.fullmatch("[A-Za-z0-9_-]+",org)) and cli_env.get("TF_TOKEN_app_terraform_io"),"Set TF_ORGANIZATION and TF_TOKEN for HCP state")
         # Preserve state addresses for the three previously shipped example services.
         existing = {"llm/assistant", "mcp/tools", "a2a/helper"}
         suffix = kind if f"{kind}/{slug}" in existing else f"{kind}-{slug}"

@@ -1,0 +1,40 @@
+{
+  "services": [
+    {
+      "selector": "LLM/assistant",
+      "family": "LLM",
+      "subfolder": "assistant",
+      "name": "assistant"
+    },
+    {
+      "selector": "MCP/tools",
+      "family": "MCP",
+      "subfolder": "tools",
+      "name": "tools"
+    },
+    {
+      "selector": "A2A/helper",
+      "family": "A2A",
+      "subfolder": "helper",
+      "name": "helper"
+    },
+    {
+      "selector": "PROVIDER/anthropic",
+      "family": "PROVIDER",
+      "subfolder": "anthropic",
+      "name": "anthropic"
+    },
+    {
+      "selector": "PROVIDER/azure-openai",
+      "family": "PROVIDER",
+      "subfolder": "azure-openai",
+      "name": "azure-openai"
+    },
+    {
+      "selector": "PROVIDER/openai",
+      "family": "PROVIDER",
+      "subfolder": "openai",
+      "name": "openai"
+    }
+  ]
+}

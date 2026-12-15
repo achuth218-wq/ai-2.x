@@ -1,0 +1,49 @@
+name: Refresh service selector
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'PROVIDER/**'
+      - 'LLM/**'
+      - 'MCP/**'
+      - 'A2A/**'
+      - 'scripts/folders.py'
+      - '.github/workflows/service-registry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: refresh-service-selector
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Generate dropdown and service registry
+        run: python3 scripts/folders.py
+      - name: Publish generated files
+        env:
+          GH_TOKEN: ${{ secrets.SELECTOR_SYNC_TOKEN }}
+        run: |
+          git add -- .github/workflows/ai-services.yml service-registry.json
+          if git diff --cached --quiet; then exit 0; fi
+          : "${GH_TOKEN:?Configure the SELECTOR_SYNC_TOKEN repository secret}"
+          git config user.name "Service registry automation"
+          git config user.email "service-registry@users.noreply.github.com"
+          git commit -m "Refresh AI service selector and registry"
+          gh auth setup-git
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            python3 scripts/folders.py
+            git add -- .github/workflows/ai-services.yml service-registry.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Refresh AI service selector and registry"
+          done
+          exit 1

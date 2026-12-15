@@ -1,0 +1,4 @@
+{
+  "provider_name": "onboarding-preprod-openai",
+  "authorization_vault_ref": "{vault://preprod-ai/openai-authorization}"
+}

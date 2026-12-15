@@ -1,0 +1,4 @@
+{
+  "provider_name": "onboarding-dev-anthropic",
+  "authorization_vault_ref": "{vault://dev-ai/anthropic-api-key}"
+}

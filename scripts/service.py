@@ -15,7 +15,6 @@ from uuid import UUID
 
 import yaml
 from folders import inventory
-from policy_options import apply_policy_options
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("dev", "qa", "preprod", "prod", "sandbox")
@@ -64,10 +63,21 @@ def settings(target, kind, folder):
         valid = False
     require(valid, f"Set ai_gateway_id in environments/{target}.json")
     require(cfg["ai_gateway_id"] == os.environ.get("EXPECTED_AI_GATEWAY_ID"), "Check the selected GitHub Environment's EXPECTED_AI_GATEWAY_ID")
-    key = kind + "_upstream_url"
-    url = urlsplit(cfg[key])
-    require(url.scheme == "https" and url.hostname and not url.hostname.endswith(".invalid") and
-            not (url.username or url.password or url.query or url.fragment), f"Set a real HTTPS endpoint for {key}")
+    if kind == "provider":
+        provider_type = json.loads((folder / "provider.json").read_text())["type"]
+        require(provider_type in ("openai", "anthropic", "azure"), "Unsupported provider type")
+        field = "instance" if provider_type == "azure" else "authorization_vault_ref"
+        require(set(overlay) == {"provider_name", field}, f"Expected provider_name and {field}")
+        require(re.fullmatch(r"[a-z][a-z0-9-]*", overlay["provider_name"]), "Invalid provider name")
+        if provider_type == "azure":
+            require(re.fullmatch(r"[a-z0-9][a-z0-9-]*", overlay[field]), "Set the Azure resource subdomain")
+        else:
+            require(re.fullmatch(r"\{vault://[a-zA-Z0-9_-]+/[^{}\s]+\}", overlay[field]), "Set a vault reference for the upstream header")
+        return dict(cfg, provider_type=provider_type, owner="kongctl")
+    for key in [kind + "_upstream_url"]:
+        url = urlsplit(cfg[key])
+        require(url.scheme == "https" and url.hostname and not url.hostname.endswith(".invalid") and
+                not (url.username or url.password or url.query or url.fragment), f"Set a real HTTPS endpoint for {key}")
     if kind in ("llm","mcp","a2a"):
         limit = cfg[kind + "_requests_per_minute"]
         require(type(limit) is int and limit > 0, f"Set a positive {kind} request limit")
@@ -113,29 +123,32 @@ def desired(doc, kind):
     return result
 
 
-def run(
-    target,
-    selection,
-    operation,
-    rate_limit_mode="folder-default",
-    requests_per_minute="",
-    prompt_guard_mode="folder-default",
-    prompt_guard_phrases="",
-):
+def provider_manifest(cfg):
+    provider_type = cfg["provider_type"]
+    if provider_type == "azure":
+        config = {"instance": cfg["instance"], "auth": {"type": "azure", "use_managed_identity": True}}
+    else:
+        header = "Authorization" if provider_type == "openai" else "x-api-key"
+        config = {"auth": {"type": "basic", "headers": [
+            {"name": header, "value": cfg["authorization_vault_ref"]}
+        ]}}
+    name = cfg["provider_name"]
+    return {
+        "_defaults": {"kongctl": {"namespace": cfg["namespace"]}},
+        "ai_gateways": [{"ref": "existing-ai-gateway", "_external": {"id": cfg["ai_gateway_id"]}}],
+        "ai_gateway_model_providers": [{
+            "ref": name, "ai_gateway": "existing-ai-gateway", "name": name,
+            "display_name": name, "type": provider_type, "config": config
+        }]
+    }
+
+
+def run(target,selection,operation):
     folder = inventory()[selection]
     kind, slug = folder.parent.name.lower(), folder.name
     cfg=settings(target,kind,folder)
     engine=cfg["owner"]
     require(engine in ("terraform","kongctl"), "Invalid configured owner")
-    org = ""
-    if engine == "terraform":
-        org = os.environ.get("TF_ORGANIZATION", "")
-        missing = []
-        if not re.fullmatch(r"[A-Za-z0-9_-]+", org):
-            missing.append("TF_ORGANIZATION GitHub Actions repository variable")
-        if not os.environ.get("TF_TOKEN_app_terraform_io"):
-            missing.append(f"TF_TOKEN secret in both {target}-plan and {target} GitHub Environments")
-        require(not missing, "Missing HCP Terraform configuration: " + "; ".join(missing))
     token=os.environ["KONNECT_TOKEN"]
     require(token,"KONNECT_TOKEN is empty")
     base="https://"+cfg["region"]+".api.konghq.com"
@@ -144,33 +157,21 @@ def run(
         observed=json.load(response)
     require(observed["id"]==cfg["ai_gateway_id"] and observed["name"]==cfg["ai_gateway_name"],"Live gateway mismatch")
     require(minor(observed["min_runtime_version"])>=minor(cfg["runtime_minor"]),"Gateway compatibility floor below configured baseline")
-    doc=manifest(cfg,folder)
-    require(set(doc) == {"_defaults","ai_gateways","ai_gateway_policies",GROUP[kind]},
-            "Folder manifest must contain only its service family and policies")
-    require(len(doc[GROUP[kind]]) == 1, "Use one endpoint per service folder")
-    require(doc["ai_gateways"] == [{"ref":"existing-ai-gateway","_external":{"id":cfg["ai_gateway_id"]}}],
-            "Expected the selected external gateway")
-    apply_policy_options(
-        doc,
-        kind,
-        rate_limit_mode,
-        requests_per_minute,
-        prompt_guard_mode,
-        prompt_guard_phrases,
-    )
-    payload=desired(doc,kind)
+    if kind == "provider":
+        doc = provider_manifest(cfg)
+    else:
+        doc=manifest(cfg,folder)
+        require(set(doc) == {"_defaults","ai_gateways","ai_gateway_policies",GROUP[kind]},
+                "Folder manifest must contain only its service family and policies")
+        require(len(doc[GROUP[kind]]) == 1, "Use one endpoint per service folder")
+        require(doc["ai_gateways"] == [{"ref":"existing-ai-gateway","_external":{"id":cfg["ai_gateway_id"]}}],
+                "Expected the selected external gateway")
+        payload=desired(doc,kind)
     path=ROOT/"review"/selection
     path.mkdir(parents=True,exist_ok=True)
     plan=path/"plan"
     meta=path/"metadata.json"
-    policy_input = {
-        "rate_limit_mode": rate_limit_mode,
-        "requests_per_minute": requests_per_minute,
-        "prompt_guard_mode": prompt_guard_mode,
-        "prompt_guard_phrases": prompt_guard_phrases,
-    }
-    policy_digest = hashlib.sha256(json.dumps(policy_input, sort_keys=True).encode()).hexdigest()
-    binding={"engine":engine,"gateway":observed["id"],"env":target,"folder":selection,"sha":os.environ["GITHUB_SHA"],"policy":policy_digest}
+    binding={"engine":engine,"gateway":observed["id"],"env":target,"folder":selection,"sha":os.environ["GITHUB_SHA"]}
     def digest(file):
         return hashlib.sha256(file.read_bytes()).hexdigest()
     cli_env={**os.environ,"KONGCTL_DEFAULT_KONNECT_PAT":token,"TF_VAR_token":token}
@@ -179,6 +180,8 @@ def run(
     def tf(*args):
         cli("terraform",*args,cwd=ROOT/"terraform")
     if engine=="terraform":
+        org=os.environ.get("TF_ORGANIZATION","")
+        require(bool(re.fullmatch("[A-Za-z0-9_-]+",org)) and cli_env.get("TF_TOKEN_app_terraform_io"),"Set TF_ORGANIZATION and TF_TOKEN for HCP state")
         # Preserve state addresses for the three previously shipped example services.
         existing = {"llm/assistant", "mcp/tools", "a2a/helper"}
         suffix = kind if f"{kind}/{slug}" in existing else f"{kind}-{slug}"

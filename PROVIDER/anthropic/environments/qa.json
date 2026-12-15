@@ -1,0 +1,4 @@
+{
+  "provider_name": "onboarding-qa-anthropic",
+  "authorization_vault_ref": "{vault://qa-ai/anthropic-api-key}"
+}

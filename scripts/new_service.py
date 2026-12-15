@@ -1,4 +1,4 @@
-"""Create a new service folder from its family's example and refresh deployment selectors."""
+"""Create a new service folder from its family's example and refresh the dropdown."""
 import argparse
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ import re
 import shutil
 import tempfile
 import yaml
-from folders import ROOT, sync, inventory
+from folders import ROOT, sync
 
 EXAMPLES = {"llm": "assistant", "mcp": "tools", "a2a": "helper"}
 GROUPS = {"llm": "ai_gateway_models", "mcp": "ai_gateway_mcp_servers", "a2a": "ai_gateway_agents"}
@@ -27,7 +27,7 @@ def create(kind, slug):
     family = ROOT / kind.upper()
     source = family / EXAMPLES[kind]
     target = family / slug
-    if target.exists() or slug in inventory():
+    if target.exists():
         raise ValueError(f"Folder already exists: {target}")
     with tempfile.TemporaryDirectory(dir=ROOT) as work:
         draft = Path(work) / slug
@@ -64,7 +64,7 @@ def create(kind, slug):
             p.write_text(json.dumps(cfg,indent=2)+"\n")
         draft.rename(target)
     sync()
-    print(f"Created {kind.upper()}/{slug}. Review the service files and commit the updated selectors.")
+    print(f"Created {kind.upper()}/{slug}. Review the service files and commit the updated workflow.")
 
 
 if __name__ == "__main__":

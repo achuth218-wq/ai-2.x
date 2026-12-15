@@ -1,0 +1,4 @@
+{
+  "provider_name": "onboarding-sandbox-anthropic",
+  "authorization_vault_ref": "{vault://sandbox-ai/anthropic-api-key}"
+}

@@ -1,0 +1,4 @@
+{
+  "provider_name": "onboarding-prod-openai",
+  "authorization_vault_ref": "{vault://prod-ai/openai-authorization}"
+}

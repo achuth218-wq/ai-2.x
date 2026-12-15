@@ -1,6 +1,0 @@
-{
-  "auth_strategy_name": "onboarding-preprod-oidc",
-  "mcp_upstream_url": "https://knowledge-tools.preprod.invalid",
-  "mcp_requests_per_minute": 60,
-  "owner": "terraform"
-}

@@ -1,0 +1,9 @@
+{
+  "service_name": "assistant",
+  "display_name": "Assistant chat API",
+  "description": "Non-streaming assistant chat completions exposed through the Kong AI Gateway.",
+  "document_slug": "assistant-openapi",
+  "document_name": "Assistant chat API (OpenAPI)",
+  "document_format": "openapi",
+  "visibility": "public"
+}

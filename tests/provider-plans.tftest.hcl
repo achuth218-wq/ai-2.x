@@ -2,7 +2,7 @@ mock_provider "konnect" {}
 run "plan_llm" {
 command = plan
 variables {
- gateway_id = "22222222-2222-4222-8222-222222222222"
+ gateway_id = "a1a6c4e3-1911-437c-8090-206975cf695d"
  server_url = "https://us.api.konghq.com"
  token = "offline"
  desired = jsondecode(<<-DATA
@@ -14,7 +14,7 @@ DATA
 run "plan_mcp" {
 command = plan
 variables {
- gateway_id = "22222222-2222-4222-8222-222222222222"
+ gateway_id = "a1a6c4e3-1911-437c-8090-206975cf695d"
  server_url = "https://us.api.konghq.com"
  token = "offline"
  desired = jsondecode(<<-DATA
@@ -26,7 +26,7 @@ DATA
 run "plan_a2a" {
 command = plan
 variables {
- gateway_id = "22222222-2222-4222-8222-222222222222"
+ gateway_id = "a1a6c4e3-1911-437c-8090-206975cf695d"
  server_url = "https://us.api.konghq.com"
  token = "offline"
  desired = jsondecode(<<-DATA

@@ -3,7 +3,7 @@
   "namespace": "onboarding-sandbox",
   "region": "us",
   "ai_gateway_id": "a1a6c4e3-1911-437c-8090-206975cf695d",
-  "ai_gateway_name": "my-test",
+  "ai_gateway_name": "test",
   "ai_proxy_url": "https://ai.sandbox.invalid",
   "runtime_minor": "2.2"
 }

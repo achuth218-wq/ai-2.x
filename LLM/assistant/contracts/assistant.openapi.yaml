@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Minimal application contract for non-streaming chat; extend before use.
 servers:
-  - url: https://contract.invalid/llm/assistant
+  - url: https://contract/llm/assistant
 paths:
   /chat/completions:
     post:

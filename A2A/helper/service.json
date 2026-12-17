@@ -1,5 +1,0 @@
-{
-  "name": "helper",
-  "contract": "contracts/agent-card.json",
-  "path": "/agents/helper"
-}

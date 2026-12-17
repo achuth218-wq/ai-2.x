@@ -1,0 +1,9 @@
+_defaults:
+  kongctl:
+    namespace: sandbox
+
+ai_gateways:
+  - ref: ai-gateway
+    name: ai-gateway-sandbox
+    display_name: AI Gateway Sandbox
+    min_runtime_version: "2.3"

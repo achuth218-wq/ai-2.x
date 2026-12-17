@@ -1,139 +1,152 @@
-name: AI services
-run-name: ${{ inputs.operation }} · ${{ inputs.target }} · ${{ inputs.family }}/${{ inputs.subfolder }}
+name: Kong AI Gateway - Models and Providers
+
 on:
   pull_request:
-    paths: ["PROVIDER/**", "LLM/**", "MCP/**", "A2A/**", "scripts/folders.py", ".github/workflows/ai-services.yml"]
-  workflow_dispatch:
-    inputs:
-      target:
-        description: Environment
-        type: choice
-        required: true
-        options: [dev, qa, preprod, prod, sandbox]
-      family:
-        description: Main folder (PROVIDER for upstream credentials, LLM for model endpoints)
-        type: choice
-        required: true
-        options: [LLM, MCP, A2A, PROVIDER]
-      subfolder:
-        description: Subfolder (choose a name registered under the selected main folder)
-        required: true
-        type: choice
-        options:
-        # BEGIN SERVICE FOLDERS
-          - "anthropic"
-          - "assistant"
-          - "azure-openai"
-          - "helper"
-          - "openai"
-          - "tools"
-        # END SERVICE FOLDERS
-      operation:
-        description: Preview or deploy
-        type: choice
-        required: true
-        options: [plan, deploy]
+    branches: [main]
+    paths:
+      - PROVIDER/**
+      - LLM/**
+      - policies/**
+      - environments/**
+      - .github/workflows/ai-services.yml
+  push:
+    branches: [main]
+    paths:
+      - PROVIDER/**
+      - LLM/**
+      - policies/**
+      - environments/**
+      - .github/workflows/ai-services.yml
+
 permissions:
   contents: read
+  pull-requests: write
+
 concurrency:
-  group: kong-ai-${{ inputs.target || github.ref }}-${{ inputs.family }}-${{ inputs.subfolder || github.event_name }}
+  group: ai-services-${{ github.ref }}
   cancel-in-progress: false
+
 jobs:
-  selector-check:
-    runs-on: ubuntu-24.04
+  # ─────────────────────────────────────────
+  # SANDBOX
+  # ─────────────────────────────────────────
+  deploy-sandbox:
+    runs-on: ubuntu-latest
+    environment: sandbox
+    env:
+      KONGCTL_DEFAULT_KONNECT_PAT: ${{ secrets.KONNECT_TOKEN_SANDBOX }}
+      KONGCTL_DEFAULT_KONNECT_REGION: ${{ vars.KONNECT_REGION }}
+      AI_GATEWAY_ID: ${{ vars.AI_GATEWAY_ID_SANDBOX }}
+      OPENAI_AUTH_HEADER: ${{ secrets.OPENAI_AUTH_HEADER_SANDBOX }}
+      ANTHROPIC_AUTH_HEADER: ${{ secrets.ANTHROPIC_AUTH_HEADER_SANDBOX }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_SANDBOX }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET_SANDBOX }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID_SANDBOX }}
+      AZURE_INSTANCE_NAME: ${{ vars.AZURE_INSTANCE_NAME_SANDBOX }}
+      NO_COLOR: '1'
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Check main folder and subfolder selection
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          FAMILY: ${{ inputs.family }}
-          SUBFOLDER: ${{ inputs.subfolder }}
-        run: python3 scripts/folders.py --select "$FAMILY" "$SUBFOLDER"
-      - name: Validate service folders
-        run: python3 scripts/folders.py
-  plan:
-    needs: selector-check
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    environment: ${{ format('{0}-plan', inputs.target) }}
-    runs-on: ubuntu-24.04
-    outputs:
-      digest: ${{ steps.review.outputs.digest }}
+      - uses: actions/checkout@v7
+      - uses: kong/setup-kongctl@v1
+        with:
+          kongctl-version: "1.32.0"
+
+      - name: Show diff (PR only)
+        if: github.event_name == 'pull_request'
+        run: |
+          kongctl diff --mode apply \
+            -f environments/sandbox.yaml \
+            -f PROVIDER/openai/environments/sandbox.yaml \
+            -f PROVIDER/anthropic/environments/sandbox.yaml \
+            -f PROVIDER/azure-openai/environments/sandbox.yaml \
+            -f policies/prompt-guard-policy.yaml \
+            -f policies/ai-sanitizer-policy.yaml \
+            -f policies/ai-prompt-compressor-policy.yaml \
+            -f policies/file-log-policy.yaml \
+            -f LLM/assistant/environments/sandbox.yaml \
+            --require-namespace=sandbox -o text | tee diff.txt
+          { echo '## Sandbox diff'; echo '```text'; cat diff.txt; echo '```'; } > comment.md
+          cat comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post diff comment
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: sandbox-diff
+          path: comment.md
+
+      - name: Apply gateway
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f environments/sandbox.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply OpenAI provider
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f PROVIDER/openai/environments/sandbox.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply Anthropic provider
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f PROVIDER/anthropic/environments/sandbox.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply Azure OpenAI provider
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f PROVIDER/azure-openai/environments/sandbox.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply prompt-guard policy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f policies/prompt-guard-policy.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply ai-sanitizer policy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f policies/ai-sanitizer-policy.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply ai-prompt-compressor policy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f policies/ai-prompt-compressor-policy.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply file-log policy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f policies/file-log-policy.yaml --require-namespace=sandbox --auto-approve -o text
+
+      - name: Apply LLM assistant model
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f LLM/assistant/environments/sandbox.yaml --require-namespace=sandbox --auto-approve -o text
+
+  # ─────────────────────────────────────────
+  # DEV
+  # ─────────────────────────────────────────
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      KONGCTL_DEFAULT_KONNECT_PAT: ${{ secrets.KONNECT_TOKEN_DEV }}
+      KONGCTL_DEFAULT_KONNECT_REGION: ${{ vars.KONNECT_REGION }}
+      AI_GATEWAY_ID: ${{ vars.AI_GATEWAY_ID_DEV }}
+      OPENAI_AUTH_HEADER: ${{ secrets.OPENAI_AUTH_HEADER_DEV }}
+      ANTHROPIC_AUTH_HEADER: ${{ secrets.ANTHROPIC_AUTH_HEADER_DEV }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DEV }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET_DEV }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID_DEV }}
+      AZURE_INSTANCE_NAME: ${{ vars.AZURE_INSTANCE_NAME_DEV }}
+      NO_COLOR: '1'
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@v7
+      - uses: kong/setup-kongctl@v1
         with:
-          persist-credentials: false
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
-        with:
-          terraform_version: 1.17.2
-          terraform_wrapper: false
-      - run: |
-          python3 -m venv "$RUNNER_TEMP/ai-venv"
-          "$RUNNER_TEMP/ai-venv/bin/pip" install -r requirements.txt
-          echo "$RUNNER_TEMP/ai-venv/bin" >> "$GITHUB_PATH"
-          bash scripts/install-tools.sh
-      - name: Verify gateway and show service and policy diff
-        id: review
-        env:
-          TARGET: ${{ inputs.target }}
-          SERVICE_FOLDER: ${{ inputs.family }}/${{ inputs.subfolder }}
-          TF_ORGANIZATION: ${{ vars.TF_ORGANIZATION }}
-          TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
-          EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
-          KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
-        run: python scripts/dispatch.py "$TARGET" "$SERVICE_FOLDER" plan
-      - if: inputs.operation == 'deploy'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: reviewed-plan-${{ github.run_attempt }}
-          path: review/
-          retention-days: 1
-          if-no-files-found: error
-  apply:
-    needs: plan
-    if: inputs.operation == 'deploy'
-    runs-on: ${{ fromJSON(vars.AI_APPLY_RUNNERS || '{}')[inputs.target] || 'ubuntu-24.04' }}
-    environment: ${{ inputs.target }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: reviewed-plan-${{ github.run_attempt }}
-          path: review
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
-        with:
-          terraform_version: 1.17.2
-          terraform_wrapper: false
-      - run: |
-          python3 -m venv "$RUNNER_TEMP/ai-venv"
-          "$RUNNER_TEMP/ai-venv/bin/pip" install -r requirements.txt
-          echo "$RUNNER_TEMP/ai-venv/bin" >> "$GITHUB_PATH"
-          bash scripts/install-tools.sh
-      - name: Execute reviewed plan
-        env:
-          TARGET: ${{ inputs.target }}
-          SERVICE_FOLDER: ${{ inputs.family }}/${{ inputs.subfolder }}
-          TF_ORGANIZATION: ${{ vars.TF_ORGANIZATION }}
-          TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN }}
-          EXPECTED_AI_GATEWAY_ID: ${{ vars.EXPECTED_AI_GATEWAY_ID }}
-          KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
-          REVIEW_DIGEST: ${{ needs.plan.outputs.digest }}
-        run: python scripts/dispatch.py "$TARGET" "$SERVICE_FOLDER" apply
-  developer-portal:
-    needs: [plan, apply]
-    if: inputs.operation == 'deploy'
-    runs-on: ${{ fromJSON(vars.AI_APPLY_RUNNERS || '{}')[inputs.target] || 'ubuntu-24.04' }}
-    environment: ${{ inputs.target }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - name: Publish deployed model or provider to Developer Portal
-        env:
-          KONNECT_TOKEN: ${{ secrets.KONNECT_TOKEN }}
-          KONNECT_PORTAL_ID: ${{ vars.KONNECT_PORTAL_ID }}
-          KONNECT_REGION: ${{ vars.KONNECT_REGION || 'us' }}
-          TARGET: ${{ inputs.target }}
-          SERVICE_FOLDER: ${{ inputs.family }}/${{ inputs.subfolder }}
-        run: python3 scripts/publish_portal.py "$TARGET" "$SERVICE_FOLDER"
+          kongctl-version: "1.32.0"
+      - name: Apply gateway
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f environments/dev.yaml --require-namespace=dev --auto-approve -o text
+      - name: Apply OpenAI provider
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f PROVIDER/openai/environments/dev.yaml --require-namespace=dev --auto-approve -o text
+      - name: Apply Anthropic provider
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f PROVIDER/anthropic/environments/dev.yaml --require-namespace=dev --auto-approve -o text
+      - name: Apply Azure OpenAI provider
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f PROVIDER/azure-openai/environments/dev.yaml --require-namespace=dev --auto-approve -o text
+      - name: Apply prompt-guard policy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f policies/prompt-guard-policy.yaml --require-namespace=dev --auto-approve -o text
+      - name: Apply ai-sanitizer policy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: kongctl apply -f policies/ai-sanitizer-policy.yaml --require

@@ -1,4 +1,0 @@
-{
-  "provider_name": "onboarding-sandbox-openai",
-  "authorization_vault_ref": "{vault://sandbox-ai/openai-authorization}"
-}
